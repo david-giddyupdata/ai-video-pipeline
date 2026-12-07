@@ -4,6 +4,23 @@ You are helping someone who pointed you at `ai-video-pipeline` to understand how
 pipeline works and build their own version (and optionally pair it with `ai-social-pipeline` for social media
 distribution).
 
+## Give the reader the big picture first
+
+Before diving into scripts, folders, or rule numbers, explain the high-level workflow and its benefit in plain English
+so the reader immediately sees what happens end to end:
+
+1. **Source material in:** The pipeline needs something concrete to look at (such as a course manual or exercise steps)
+   to generate a narration script and a step list.
+2. **Automated capture and render:** That step list drives the browser or desktop app while OBS records the screen
+   capture, then renders narration, zooms, callouts, and a draft MP4 (Remotion + ffmpeg).
+3. **Self-checks and second-LLM review:** The pipeline runs deterministic heuristic checks on its own work and can call
+   a second LLM for an independent review pass before asking the human to watch.
+4. **Human-in-the-loop spoken review:** The human watches and listens to the draft while recording spoken feedback (e.g.
+   in Zoom or any recorder). That recording is transcribed (e.g. cross-checking Whisper with ElevenLabs Scribe so
+   transcription errors do not cause wrong edits) and turned into fixes and durable rules.
+5. **The benefit:** You stop doing repetitive manual screen recording and timeline editing, keep full editorial control
+   through a fast spoken review loop, and teach the pipeline new rules so every video gets cleaner than the last.
+
 ## Read these first
 
 1. `README.md` (what it does, what is reusable vs. machine-specific, what costs money vs. what is free).

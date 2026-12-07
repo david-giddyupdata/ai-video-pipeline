@@ -21,6 +21,32 @@ By David Baldwin, GiddyUp Data LLC. Sibling repositories:
   fills, YouTube Shorts upload, and reply alerts)
 - [ai-documentation-pipeline](https://github.com/david-giddyupdata/ai-documentation-pipeline) (automated course manuals)
 
+## How it works in 30 seconds (and the benefit)
+
+**The benefit:** Creating polished software-walkthrough tutorials by hand means hours of rehearsing clicks, re-recording
+mistakes, cutting dead air, adding zooms, and repeating the same fixes on every video. This pipeline turns that into a
+repeatable, reviewable loop where the AI handles capture, assembly, and routine QA, and your feedback permanently
+improves every future video.
+
+At a high level, every video follows five stages:
+
+1. **Start from source material.** The pipeline needs something concrete to look at (such as a course manual, lab
+   guide, or written exercise steps). From that source, the agent drafts a narration script and a structured step list.
+2. **Drive the app and capture with OBS.** The step list drives the browser or desktop application step by step while
+   OBS records the screen. The pipeline then generates voice narration, aligns timing, plans zooms and callouts, and
+   renders a draft MP4 (using Remotion and ffmpeg).
+3. **Automated checks and second-LLM review.** Before a human watches anything, the pipeline runs deterministic
+   heuristic checks on its own work (timing, loudness, captions, pointer/mark placement, privacy OCR) and can also call
+   a second LLM for an independent review (for example, one model driving the build calling another model to critique
+   the draft).
+4. **Human-in-the-loop review.** Once automated checks pass, you watch and listen to the initial video while recording
+   spoken feedback (I record my review on Zoom, though any recorder works). The pipeline transcribes your spoken notes
+   (I run both Whisper and ElevenLabs Scribe and reconcile differences so misheard words do not introduce bad edits)
+   and maps every note to a concrete fix.
+5. **Turn fixes into rules and re-render.** One-off fixes are applied and re-rendered (often only the changed spans),
+   and recurring notes become numbered rules and automated checks so the next video avoids the same mistake from the
+   start.
+
 ## What changed in v0.2 (December 2026)
 
 - **Adobe Premiere Pro is no longer required.** `pipeline/edit/final_remotion.py` (R277) renders the complete final
