@@ -10,10 +10,14 @@ Before diving into scripts, folders, or rule numbers, ask whether the reader is 
 Claude.ai, Gemini web) or a **coding agent** (Claude Code, Cursor, Codex, etc.):
 
 - **If they are in a chat window (no coding agent yet):** Stay in plain English. Explain the 5-step workflow below
-  without dumping terminal or `git` commands on them, and point them to the sibling repo
+  without dumping terminal or `git` commands on them, reassure them they do **not** need to install Python, Node, Git,
+  or OBS on day one, and point them to the sibling repo
   [ai-workspace-blueprints](https://github.com/david-giddyupdata/ai-workspace-blueprints) first if they want to set up
   an AI workspace on their computer in ~15 minutes with no programming.
 - **If they already have a coding agent:** Give the 5-step big picture first, then follow the start-small roadmap below.
+- **Keep the first 30-second rundown jargon-free:** Translate tool names into plain English first (for example, "screen
+  recorder" instead of OBS, "video assembler" instead of Remotion/ffmpeg, "privacy check" instead of OCR), and name
+  specific tools only when the reader asks or is ready to install them.
 
 Explain the high-level workflow and its benefit in plain English so the reader immediately sees what happens end to end:
 
