@@ -1,5 +1,143 @@
 {
+  "note": "The series' spellings (R313 item 7): Quick Sight, IATA and JSON as R260 set them for Section B, copied from qs1_section_b_redshift/pronunciation.json (each Section B exercise keeps its own copy). \"skip_exercises\" names the exercises an entry leaves out (\"only_exercises\", instead, the only ones it is for), read by respell.entries for both loaders: Section A's exercises (Multilingual v2, edge-tts) say Quick Sight, JSON and IATA as written, and their spoken text and cache keys stay as they are.",
   "terms": [
-    { "display": "Tableau", "spoken": "Tab Low", "tried": [], "candidates": ["Tab-Low", "Tablow", "Tab-loh"], "tighten": true }
+    { "display": "Tableau", "spoken": "Tab Low", "by_engine": { "elevenlabs": "Tableau" }, "tried": ["Tab Low (Andrew, round 1)", "v4 clone 2026-11-06: as written (picked, R481), Tab Low, /tæˈbloʊ/"], "candidates": ["Tab-Low", "Tablow", "Tab-loh"], "tighten": true, "note": "R481: Andrew says the respelling; David's clone (Eleven v4) says the word as written (research/voice_tableau_20261106)" },
+    {
+      "display": "Quick Sight",
+      "spoken": "QuickSight",
+      "tried": [
+        "quicksight (v2, Q1, S3)"
+      ],
+      "note": "R260: the voice says QuickSight, the captions keep Quick Sight (R31)",
+      "skip_exercises": [
+        "build_an_interactive_dashboard",
+        "qs1_section_a",
+        "qs1a_reel",
+        "qpatch_sa_p102",
+        "qpatch_sectiona"
+      ]
+    },
+    {
+      "display": "IATA",
+      "spoken": "iata",
+      "tried": [
+        "eye-AH-tuh (v2, I1)",
+        "eye-ah-tuh (v2, I2)",
+        "iˈɑːtə (ee-AH-tuh, v4 audition r1)"
+      ],
+      "ipa": "aɪˈɑːtə",
+      "note": "eye-AH-tuh. David's pick, 2026-10-27, from research/voice_ab_20261027/audition_v4/ (reading r2, inline IPA): v4 says this IPA in slashes; the stand-in in 'spoken' is what the aligner times and the captions never see (R31). Mirrors S3's entry (none of Athena's lines says it today)",
+      "skip_exercises": [
+        "build_an_interactive_dashboard",
+        "qs1_section_a",
+        "qs1a_reel",
+        "qpatch_sa_p102",
+        "qpatch_sectiona"
+      ]
+    },
+    {
+      "display": "iata",
+      "spoken": "iata",
+      "tried": [
+        "eye-AH-tuh (v2, I1)",
+        "eye-ah-tuh (v2, I2)",
+        "iˈɑːtə (ee-AH-tuh, v4 audition r1)"
+      ],
+      "ipa": "aɪˈɑːtə",
+      "note": "eye-AH-tuh. David's pick, 2026-10-27, from research/voice_ab_20261027/audition_v4/ (reading r2, inline IPA): v4 says this IPA in slashes; the stand-in in 'spoken' is what the aligner times and the captions never see (R31)",
+      "skip_exercises": [
+        "build_an_interactive_dashboard",
+        "qs1_section_a",
+        "qs1a_reel",
+        "qpatch_sa_p102",
+        "qpatch_sectiona"
+      ]
+    },
+    {
+      "display": "Iata",
+      "spoken": "iata",
+      "tried": [
+        "eye-AH-tuh (v2, I1)",
+        "eye-ah-tuh (v2, I2)",
+        "iˈɑːtə (ee-AH-tuh, v4 audition r1)"
+      ],
+      "ipa": "aɪˈɑːtə",
+      "note": "eye-AH-tuh. David's pick, 2026-10-27, from research/voice_ab_20261027/audition_v4/ (reading r2, inline IPA): v4 says this IPA in slashes; the stand-in in 'spoken' is what the aligner times and the captions never see (R31)",
+      "skip_exercises": [
+        "build_an_interactive_dashboard",
+        "qs1_section_a",
+        "qs1a_reel",
+        "qpatch_sa_p102",
+        "qpatch_sectiona"
+      ]
+    },
+    {
+      "display": "JSON",
+      "spoken": "jay-SAWN",
+      "tried": [
+        "jay-son",
+        "Jason (v2, J1)",
+        "jay-sahn (v2, J2)",
+        "ˈdʒeɪsən (JAY-sun, v4 audition r1)",
+        "/dʒeɪˈsɑːn/ inline IPA, the 10-27 pick (v4, 10-27 to 12-03): 19's p2.06 'The code is JSON. JSON is ...' came out 'J-sun' (David, 12-03 evening note 34; the phoneme reader: dʒ eɪ s ə n)",
+        "JSON as written (v4, 12-03 audition): 'jai-' (dʒ aɪ s) where a sentence ends and the next starts on it",
+        "/dʒeɪˈsɔːn/ and /ˌdʒeɪˈsɑːn/ inline IPA (v4, 12-03 audition): the vowel came and went (a, ɑ̃, ɔ)"
+      ],
+      "note": "jay-SAWN, respelled (job L2, 2026-12-03, R663, David's 12-03 evening note 34): of five ways auditioned in 19's two contexts (research/qs2027/L2/19/json_audition/, Laptop2Setup/Review_qs2027_J2/JSON_audition.mp4, number 4), Whisper and Scribe heard all five as JSON; only this one read dʒ eɪ s ɔ n every time, the same sounds as the 2026-10-27 pick's clip (JSON_inline_ipa_r2.wav). David to confirm by ear (no transcript proves a pronunciation). Was the 10-27 pick's IPA dʒeɪˈsɑːn with the stand-in 'jason' (David's pick, 2026-10-27, research/voice_ab_20261027/audition_v4/). The Section B and qpatch exercises keep their own copies of the old entry (a rebuild of one stops on R616 until its copy matches or goes).",
+      "skip_exercises": [
+        "build_an_interactive_dashboard",
+        "qs1_section_a",
+        "qs1a_reel",
+        "qpatch_sa_p102",
+        "qpatch_sectiona"
+      ]
+    },
+    {
+      "display": "LAC-A",
+      "spoken": "L A C dash A",
+      "tried": [
+        "L A C A (U4's audition number 2, in from 2026-12-04 12:55 until David chose 'dash' at 14:35)",
+        "lack A (21's and J3's own entries to 2026-12-04: David, 21 at 1:40.0 and 3:30.0, 'LAC is pronounced lack. That is incorrect')",
+        "L-A-C-A, L A C A, L.A.C.A and 'el ay see ay' (v4 clone, 21's voice.json, job U4 2026-12-04, research/qs2027/U4/lac_audition/): all four read ɛ l eɪ s i eɪ by the phoneme reader in both contexts, and Whisper and Scribe wrote LACA for all four"
+      ],
+      "note": "R666 as amended (David, 2026-12-04 14:35, BRIEF): LAC-A is said 'L A C dash A', letter by letter with the dash said, never 'lack'; the captions keep LAC-A (R31). The first time a video says it, its line expands it in the user guide's words (R674, the scripts' job). Spaced capitals, as Section C's passed 'LACs' entry ('L A Cs'). No new audition (David); each job hears its re-voiced lines twice (Whisper and Scribe). An exercise's longer entry holding LAC-A (21's 'LAC-A Customers') must say 'L A C dash A' in it, or go (R616)"
+    },
+    {
+      "display": "LAC-W",
+      "spoken": "L A C dash W",
+      "tried": [
+        "L A C W (U4's audition, in from 2026-12-04 12:55 until David chose 'dash' at 14:35)",
+        "lack W (22's and J3's own entries to 2026-12-04)",
+        "L-A-C-W, L A C W, L.A.C.W and 'el ay see double-you' (v4 clone, job U4 2026-12-04): all read ɛ l eɪ s i d ʌ b (ə)l j uː; Whisper and Scribe wrote LACW"
+      ],
+      "note": "R666 as amended (David, 2026-12-04 14:35): 'L A C dash W', letter by letter with the dash said; the captions keep LAC-W. As LAC-A's entry"
+    },
+    {
+      "display": "LAC",
+      "spoken": "L A C",
+      "tried": [
+        "lack (22's 'LAC Exercises' and J3's own entries to 2026-12-04)",
+        "L-A-C, L A C, L.A.C and 'el ay see' (v4 clone, job U4 2026-12-04, 22's 'I'll click LAC Exercises'): all read ɛ l eɪ s i; Whisper and Scribe wrote LAC"
+      ],
+      "note": "R666 (David, 2026-12-04): LAC alone (the analysis 'LAC Exercises') letter by letter too; the captions keep LAC. Unchanged by the 14:35 amendment (David: 'LAC on its own stays L A C'). Whole word only: 'LACs' and 'daily_avg_lac' are not matched (an exercise's own entry says them)"
+    },
+    {
+      "display": "TMIN",
+      "spoken": "teemin",
+      "ipa": "ˈtiːmɪn",
+      "tried": [
+        "T M I N (module 04's first drafts, R551's letters)",
+        "tee-min (F04D, 2026-11-18, on 04-D p3.04a and p3.06: Whisper heard 'Tiemann' and 'teaming')",
+        "teemin + IPA ˈtiːmɪn (F04D, same two lines: Whisper heard 'T-min' and 'Tiemann'; picked, the IPA path being the one that says a term the same way line to line, R616)",
+        "teemin + IPA (F04E, 2026-11-18, 04-E p2.02, p2.04d, p3.11: Whisper heard 'team in', 'Tiemann', 'Teeman'; kept, as F04D's pick)"
+      ],
+      "note": "R617 (David, 2026-11-18): TMIN said 'tee-min', one word; the caption keeps TMIN (W9). The stand-in 'teemin' is what the aligner times; Eleven v4 gets /ˈtiːmɪn/ (phonemes.py). Composite entries (SUM(TMIN), 'TMIN is the') stay in each exercise's file, spelled with the stand-in ('sum of teemin', 'teemin - is the') so the IPA reaches them too. A transcript can't prove a pronunciation (GOTCHAS): David's ear decides",
+      "only_exercises": [
+        "tj2_04b_union",
+        "tj2_04c_relationship",
+        "tj2_04d_join",
+        "tj2_04e_blend"
+      ]
+    }
   ]
 }

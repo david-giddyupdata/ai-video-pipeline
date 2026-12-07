@@ -31,6 +31,13 @@ const fontCss = (f: Family): React.CSSProperties => ({
   fontFamily: [f.name, ...f.fallback].map((x) => (/^[a-z-]+$/.test(x) ? x : `"${x}"`)).join(', '),
   fontWeight: f.weight,
 });
+// R451 (G31): an overlay's text wraps in balanced lines, never a last line of one or two words under a full one.
+// Chrome's text-wrap: balance evens out a block's lines (up to six) without adding one, but it narrows the lines and
+// not their box, so it goes only on text whose box isn't sized to it: a title on a full-screen card, centred or not.
+// A panel sized to its text (a term chip or card) gets balanced lines from pipeline/edit/textfit.py's wrap instead,
+// sized so the browser's own wrap draws them (Fable's R108 review of R451, F1). Not in FONT: a spread font must never
+// change a nowrap written before it (F3). Spread it after FONT.* and after any whiteSpace.
+export const WRAP: React.CSSProperties = {textWrap: 'balance'};
 export const FONT = {
   heading: fontCss(tokens.type.family.heading),
   body: fontCss(tokens.type.family.body),

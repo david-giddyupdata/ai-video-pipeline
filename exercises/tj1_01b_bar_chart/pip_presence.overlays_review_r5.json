@@ -1,0 +1,48 @@
+{
+ "about": "Presence moments, drafted by Claude from the lines (P55): each part's start, each new idea (tools/pip_lists.py). Moved to overlays_review_r3 by tools/move_presence.py (every moment's words checked against the current lines). Moved to overlays_review_r5 by tools/move_presence.py (every moment's words checked against the current lines).",
+ "approved": "overlays_review_r5",
+ "moments": [
+  {
+   "line_id": "tj1b.p1.01",
+   "from": "Bars are",
+   "kind": "part",
+   "tier": 1,
+   "why": "Part 1's start"
+  },
+  {
+   "line_id": "tj1b.p1.03",
+   "from": "On Columns",
+   "kind": "idea",
+   "tier": 2,
+   "why": "a measure"
+  },
+  {
+   "line_id": "tj1b.p1.05",
+   "from": "On Rows",
+   "kind": "idea",
+   "tier": 2,
+   "why": "a dimension"
+  },
+  {
+   "line_id": "tj1b.p2.01",
+   "from": "Next",
+   "kind": "part",
+   "tier": 1,
+   "why": "Part 2's start"
+  },
+  {
+   "line_id": "tj1b.p2.05",
+   "from": "Now the airline",
+   "kind": "idea",
+   "tier": 2,
+   "why": "the sort"
+  },
+  {
+   "line_id": "tj1b.p2.06",
+   "from": "That's a horizontal",
+   "kind": "idea",
+   "tier": 1,
+   "why": "the payoff"
+  }
+ ]
+}

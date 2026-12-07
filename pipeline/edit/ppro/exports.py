@@ -67,6 +67,9 @@ MATCH_NOTHING = ("AAAAAA==", "2374864269")   # ADBEVideoMatchSource off, as 33 o
 SCRATCH = Path("G:/aidv_scratch/exports")    # David's wipeable SD card; else a git-ignored folder in the round
 MANIFEST = "exports.json"
 BUSY_MARK = "exporting.json"                 # an export running here: its Python process id
+SETTLE_S = 60                   # after opening, before the first export: Premiere loads the media meanwhile
+TRIES = 3                       # exports in the one open project until no Media pending card shows (INTERVENTIONS
+                                # row 33: S3's final_r5 exported the card over 618 s of 640 when it went at once)
 
 
 # ---------------------------------------------------------------------------------------------------------- presets
@@ -195,10 +198,12 @@ def _png_files(d, frames, step):
     return [got[i] for i in range(len(got))]
 
 
-def export(prproj, sequences=None, png_fps=PNG_FPS, kinds=("h264",), out=None):
+def export(prproj, sequences=None, png_fps=PNG_FPS, kinds=("h264",), out=None, settle_s=SETTLE_S, tries=TRIES):
     """The exports of each sequence into the project's scratch folder; returns the manifest. kinds: the H.264 only by
     default (R240); ("png",) or ("h264", "png") on request. With one kind, the sequence's other kind is kept. R104:
-    only into an empty Premiere; the project is closed unsaved, whatever happens."""
+    only into an empty Premiere; the project is closed unsaved, whatever happens. Premiere renders its Media pending
+    card for media it hasn't loaded yet, so the export waits settle_s after the open and, while the card shows, exports
+    again in the same open project, up to tries times (tools/final_blur.py's loop, which made S3's final_r5 whole)."""
     prproj = Path(prproj).resolve()
     sequences = sequences or _sequences_in(prproj)
     out = Path(out).resolve() if out else scratch_for(prproj)     # Premiere writes only to an absolute path
@@ -215,18 +220,20 @@ def export(prproj, sequences=None, png_fps=PNG_FPS, kinds=("h264",), out=None):
     man = {"prproj": str(prproj), "stamp": _stamp(prproj), "scratch": str(out), "sequences": old.get("sequences", {})}
     _write(mf, man)                                       # never a manifest listing folders just deleted
     print(json.dumps(start(), ensure_ascii=False))
-    call("""(function () {
-      if (app.projects.numProjects > 0) { throw new Error("a project is open in Premiere (" + app.projects[0].path + ")"); }
-      if (!app.openDocument(%s)) { throw new Error("Premiere wouldn't open " + %s); }
-      if (app.project.path !== %s) {     // none was open before: whatever is open now, this call opened
-        var was = app.project.path;
-        for (var k = app.projects.numProjects - 1; k >= 0; k--) { app.projects[k].closeDocument(false, false); }
-        throw new Error("the project opened as " + was);
-      }
-      return true; })()""" % (json.dumps(str(prproj)), json.dumps(str(prproj)), json.dumps(str(prproj))), timeout=300)
     busy = out / BUSY_MARK                                # clean() leaves the folder alone while this process lives
-    try:
+    try:                        # the open too, as final_blur's: an open that times out after Premiere opened it still closes
+        call("""(function () {
+          if (app.projects.numProjects > 0) { throw new Error("a project is open in Premiere (" + app.projects[0].path + ")"); }
+          if (!app.openDocument(%s)) { throw new Error("Premiere wouldn't open " + %s); }
+          if (app.project.path !== %s) {     // none was open before: whatever is open now, this call opened
+            var was = app.project.path;
+            for (var k = app.projects.numProjects - 1; k >= 0; k--) { app.projects[k].closeDocument(false, false); }
+            throw new Error("the project opened as " + was);
+          }
+          return true; })()""" % (json.dumps(str(prproj)), json.dumps(str(prproj)), json.dumps(str(prproj))),
+             timeout=300)
         busy.write_text(json.dumps({"pid": os.getpid(), "started": time.time()}), encoding="utf-8")
+        time.sleep(settle_s)
         for name in sequences:
             d = out / slug(name)
             info = call("""(function () {
@@ -250,43 +257,49 @@ def export(prproj, sequences=None, png_fps=PNG_FPS, kinds=("h264",), out=None):
             d.mkdir(parents=True, exist_ok=True)
             for kind in kinds:
                 target = (d / "sequence.mp4") if kind == "h264" else (d / "png" / "f.png")
-                if kind == "h264":
-                    for f in d.glob("sequence*"):         # the last H.264 and any temp file of a stopped one
-                        f.unlink()
-                elif target.parent.exists():
-                    shutil.rmtree(target.parent)
-                target.parent.mkdir(exist_ok=True)
                 preset = H264_PRESET if kind == "h264" else png_preset(png_fps)
-                t0 = time.time()
-                said = call("""(function () {
-                  var s = aidvFindSequence(%s);
-                  app.project.openSequence(s.sequenceID);
-                  return s.exportAsMediaDirect(%s, %s, 0); })()"""
-                            % (json.dumps(name), json.dumps(str(target)), json.dumps(str(preset))), timeout=4 * 3600)
-                secs = round(time.time() - t0, 1)
+                for k in range(max(1, tries)):
+                    if kind == "h264":
+                        for f in d.glob("sequence*"):     # the last H.264 and any temp file of a stopped one
+                            f.unlink()
+                    elif target.parent.exists():
+                        shutil.rmtree(target.parent)
+                    target.parent.mkdir(exist_ok=True)
+                    t0 = time.time()
+                    said = call("""(function () {
+                      var s = aidvFindSequence(%s);
+                      app.project.openSequence(s.sequenceID);
+                      return s.exportAsMediaDirect(%s, %s, 0); })()"""
+                                % (json.dumps(name), json.dumps(str(target)), json.dumps(str(preset))),
+                                timeout=4 * 3600)
+                    secs = round(time.time() - t0, 1)
+                    if kind == "h264":
+                        if not target.exists():
+                            raise SystemExit(f"Premiere exported no H.264 for {name} (it answered {said})")
+                        n = _count_frames(target)
+                        if n != info["frames"]:
+                            raise SystemExit(f"{name}: the H.264 holds {n} frames, the sequence {info['frames']}")
+                        late = pending_frames(Seq({**entry, "h264": {"path": str(target)}}))
+                    else:
+                        if not any(target.parent.glob("*.png")):
+                            raise SystemExit(f"Premiere exported no PNG sequence for {name} (it answered {said})")
+                        step = round(fps / png_fps)
+                        files = _png_files(target.parent, info["frames"], step)
+                        late = [i * step / fps for i in range(0, len(files), png_fps)
+                                if _pending(target.parent / files[i])]           # one a second
+                    print(json.dumps({"sequence": name, kind: secs, "try": k + 1, "pending_s": len(late)}), flush=True)
+                    if not late:
+                        break
+                if late:                                  # media not yet loaded renders a yellow card (framecheck)
+                    raise SystemExit(f"{name}: Premiere's Media pending card in the {'H.264' if kind == 'h264' else 'PNGs'}"
+                                     f" at {late[:5]} s after {max(1, tries)} tries")
                 if kind == "h264":
-                    if not target.exists():
-                        raise SystemExit(f"Premiere exported no H.264 for {name} (it answered {said})")
-                    n = _count_frames(target)
-                    if n != info["frames"]:
-                        raise SystemExit(f"{name}: the H.264 holds {n} frames, the sequence {info['frames']}")
-                    late = pending_frames(Seq({**entry, "h264": {"path": str(target)}}))
-                    if late:                              # media not yet loaded renders a yellow card (framecheck);
-                        raise SystemExit(f"{name}: Premiere's Media pending card in the H.264 at {late[:5]} s")
                     entry["h264"] = {"path": str(target), "seconds": secs, "bytes": _size(target), "frames": n,
-                                     "preset": str(preset)}       # none on round 6, about 1 s a minute to look
-                else:
-                    if not any(target.parent.glob("*.png")):
-                        raise SystemExit(f"Premiere exported no PNG sequence for {name} (it answered {said})")
-                    step = round(fps / png_fps)
-                    files = _png_files(target.parent, info["frames"], step)
-                    late = [i * step / fps for i in range(0, len(files), png_fps)
-                            if _pending(target.parent / files[i])]           # one a second
-                    if late:
-                        raise SystemExit(f"{name}: Premiere's Media pending card in the PNGs at {late[:5]} s")
+                                     "preset": str(preset), "tries": k + 1}   # none on round 6, about 1 s a minute
+                else:                                                         # to look
                     entry["png"] = {"dir": str(target.parent), "fps": png_fps, "step": step, "files": files,
-                                    "seconds": secs, "bytes": _size(target.parent), "preset": str(preset)}
-                print(json.dumps({"sequence": name, kind: secs}), flush=True)
+                                    "seconds": secs, "bytes": _size(target.parent), "preset": str(preset),
+                                    "tries": k + 1}
             man["sequences"][name] = entry
             _write(mf, man)                               # after each sequence, so a failure keeps the rest
     finally:                                              # closed unsaved: an export changes nothing in the project
@@ -458,6 +471,8 @@ class Seq:
         a, b = self.index(start), (self.index(end) if end is not None else self.frames - 1)
         for i, arr in enumerate(self._decode(a, b, f"not(mod(n\\,{step}))", size)):
             k = a + i * step
+            if k > b:                    # -t's duration can round up to one frame past b (06-A's Remotion final,
+                break                    # frames 3976 to 4328 gave 354: the labels right, one extra at the end)
             yield k, k / self.fps, arr
 
     def pull(self, times, out_dir, source="h264"):

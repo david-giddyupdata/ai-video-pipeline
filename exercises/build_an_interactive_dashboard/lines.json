@@ -21,14 +21,14 @@
   "dash.p1.02": {
     "key": "ab14e862bb3c437bf238",
     "status": "approved",
-    "text": "On the left, under By repository, I'll click my repository, my-agentic-workshop. As you can see, the list narrows to that repository's codespaces.",
+    "text": "On the left, under By repository, I'll click my repository, <YOUR_REPO>. As you can see, the list narrows to that repository's codespaces.",
     "spoken": "On the left, under - By repository, I'll click my repository, my agentic workshop. As you can see, the list narrows to that repository's codespaces.",
     "engine": "edge-tts",
     "voice": "en-US-AndrewNeural",
     "length_s": 11.88,
     "cue_word": "click",
     "cue_offset_s": 3.471,
-    "click_word": "my-agentic-workshop",
+    "click_word": "<YOUR_REPO>",
     "click_offset_s": 5.132,
     "marks": [
       {

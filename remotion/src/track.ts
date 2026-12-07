@@ -4,7 +4,7 @@
 export type Pt = {x: number; y: number};
 
 export type Move = {step: string; t0: number; t1: number; from: Pt; to: Pt};
-export type Click = {step: string; t: number; at: Pt; until?: number};
+export type Click = {step: string; t: number; at: Pt; until?: number; n?: number};   // n 2: a double-click (R548)
 
 export type CursorTrack = {
   video: string;               // file name inside --public-dir (the run folder)

@@ -1,0 +1,23 @@
+{
+ "note": "Tableau Journey 1, 01-B (the Tableau Desktop test, R466): no terms of its own yet; the series' spellings come from exercises/pronunciation_common.json.",
+ "terms": [
+  {
+   "display": "easier to read",
+   "spoken": "easier to reed",
+   "tried": [],
+   "note": "R359 (W25): read as reed, never red; p2.01"
+  },
+  {
+   "display": "Flights is",
+   "spoken": "Flights, is",
+   "tried": [],
+   "note": "R487 (W37, round 3): a field name ending the subject gets a spoken pause before the verb; the caption keeps the display text (W9); p1.03"
+  },
+  {
+   "display": "Reporting Airline is",
+   "spoken": "Reporting Airline, is",
+   "tried": [],
+   "note": "R487 (W37, round 3): as above; p1.05"
+  }
+ ]
+}

@@ -100,7 +100,10 @@ def window(render):
     run_dir, seq, _, r = render_record(render)
     v = next(x for x in alpha.probe(render)["streams"] if x.get("width"))
     fps = Fraction(v["r_frame_rate"])
-    voice_at = r.get("voice_at_s", avatar.PAD_S)          # the upload's voice: its silence before (R100)
+    voice_at = r.get("voice_at_s", avatar.PAD_S)          # the upload's voice: its silence before (R100); an outro
+    if r.get("carry_out"):                                # that opens on the main body (R297) is silent only for its
+        c = r["carry_out"]                                # handle before the box's last stay (Fable)
+        voice_at = min(voice_at, c["box_from_main_s"] - c["main_from_s"])
     n = int(np.ceil(float(voice_at * fps) - 1e-9))        # frames k with k / fps < voice_at
     return run_dir, seq, r, fps, n
 

@@ -1,8 +1,20 @@
-"""Premiere Pro export (slice S5): the edit plan as a Final Cut Pro 7 XML that David opens and changes in Premiere.
+"""The layers step (slice S5): the edit plan as a Final Cut Pro 7 XML and transparent layers.
 
-    python -m pipeline.edit.premiere runs/<run_id> [--test-overview] [--no-render] [--out=<folder>]
+It opens no Premiere (R327): the XML is the timeline the Remotion final reads. Premiere comes in only for the backup, on
+David's request, which builds a project from the same XML (pipeline.edit.ppro.project). The module keeps its old name.
 
-Writes runs/<run_id>/premiere/ (later rounds premiere_r2/, ... once David has saved a project in the last one):
+    python -m pipeline.edit.premiere runs/<run_id> [--test-overview] [--no-render] [--defer-media] [--out=<folder>]
+    python -m pipeline.edit.premiere --render-deferred runs/<run_id>/layers_rN
+
+--out: a bare name (layers_r20) is a folder in the run; a path is taken as given.
+--defer-media (R366, David 2026-11-04): the Premiere-only renders (the transparent cursor, mark, card and overlay
+clips, and the privacy blurs) are listed in deferred_media.json instead of made. The Remotion final draws all of them
+itself and reads none of these files, so a build skips them (about 10 of the layers step's 11 to 15 minutes); the XML
+is the same. pipeline.edit.ppro.project makes the missing ones before it builds a Premiere project (R102), and
+--render-deferred makes them by hand.
+
+Writes runs/<run_id>/layers_rN/ (the first round layers/, then layers_r2/, ...; a run from before R327 keeps its
+premiere*/ folders and its numbers carry on from them, next_round):
   <run_id>.xml        import with File > Import; save the .prproj in this folder so the pipeline can read his edits
   overlays/           transparent ProRes 4444 clips: the cursor (cut into one clip per move) and one per Epic Pen mark
   overview/           overview-mark images (rectangles sized to their target)
@@ -35,23 +47,38 @@ import copy
 import hashlib
 import json
 import math
+import re
 import shutil
 import uuid
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote
 
-from pipeline.config import EXERCISES, ROOT, tool
+from pipeline.config import EXERCISES, ROOT, ROUND_PREFIXES, tool
 from pipeline.edit.slides import FONT
 from pipeline.narration import timing
 
 REMOTION = ROOT / "remotion"
+DEFER_MEDIA = True       # R366 (2026-11-04): the Premiere-only renders listed, not made; --make-media makes them
 ARROW_AI = Path(r"D:\Videos\QuickSeries\Screenshots\Arrow01.ai")   # David's roadmap arrow (ep02 0:22-0:34)
 STILL_IN_HOURS = 1
 MASK_PAD_PX, MASK_BLUR_PX = 6, 14     # R116: EditPass's PrivacyMasks (the box grown 6 px a side, CSS blur(14px), a
 MASK_HANDLE_S = 1.0                   # Gaussian of that sigma); media either side of a blur piece, to extend it
+# R96, R321: the logo outro's music fade. Premiere plays a level ramp to silence as a power curve, not a straight line
+# in amplitude: David's published Quick Series ep04 (QuickSeries/04-Knowledge_Bases04_YouTube.mp4), its Outro's music
+# divided by the source WAV, fits gain = ((7.33 - t) / 2.5) ** 2.23 (the Outro's 4.83 to 7.33 s keyframes) to 0.08 dB
+# RMS from 0 to -48 dB, where ffmpeg's linear "tri" misses by 11 dB. The fade ends LOGO_TAIL_S before the clip's end,
+# so the video ends in true silence (ep04's last 0.2 s measure -66 and -76 dBFS; its fade ran past its last frame, as
+# ours did, but its curve was at -48 dB there and ours at -25); a fade the clamp would leave shorter than
+# LOGO_MIN_FADE_S starts earlier instead of cutting off.
+LOGO_FADE_POWER = 2.23
+LOGO_TAIL_S = 0.2
+LOGO_MIN_FADE_S = 1.0
+LOGO_OUTRO_VERSION = 2                # in the render's key: 2 is R321's fade. Version 1 had no field, so the files
+                                      # made before (Section A's, the PostgreSQL round 1's) keep their names
 
 
 # ---------------------------------------------------------------------------------------------------- XML helpers
@@ -274,14 +301,97 @@ def bundle(out_dir):
                     "--log=warn"], cwd=REMOTION, check=True)
 
 
+# The layouts remotion/src/Overlays.tsx draws (its EDITPASS_LAYOUTS): every plan overlay is rendered through that
+# switch (only "overlay:<i>"), and a layout without its case used to fall through to an empty opaque card (Fable,
+# R108, 2026-10-27). The switch now throws on one; this stops the export first, with the overlay's name.
+EDITPASS_LAYOUTS = ("text", "list", "chapter_card", "term_chip", "choice_panel", "word_build", "map_pins", "count_up",
+                    "data_wipe")
+
+
+def editpass_refusals(overlays):
+    """The plan overlays the EditPass can't draw: ["<id>: layout '<layout>'", ...] (none: [])."""
+    return [f"{o.get('id')}: layout {o.get('layout')!r}" for o in overlays or []
+            if o.get("layout") not in EDITPASS_LAYOUTS]
+
+
+OVERLAY_TRIES, OVERLAY_RETRY_S = 2, 30
+
+
 def render_overlay(bundle_dir, plan, only, a, b, out, tmp):
     """Frames a..b (inclusive) of one source-space layer, transparent (ProRes 4444 with alpha)."""
     props = tmp / f"props_{only.replace(':', '_')}.json"
     props.write_text(json.dumps({**plan, "only": only}), encoding="utf-8")
-    subprocess.run([npx(), "remotion", "render", str(bundle_dir), "OverlayClip", str(out), f"--props={props}",
-                    f"--frames={a}-{b}", "--codec=prores", "--prores-profile=4444", "--pixel-format=yuva444p10le",
-                    "--image-format=png", "--muted", "--log=warn",
-                    "--timeout=90000"], cwd=REMOTION, check=True)   # a busy PC loads the overlay fonts slowly (round 6)
+    for attempt in range(1, OVERLAY_TRIES + 1):       # another session's Remotion starting up can abort this one's local
+        try:                                          # server (ERR_CONNECTION_ABORTED, 2026-10-31): the layer again, once
+            subprocess.run([npx(), "remotion", "render", str(bundle_dir), "OverlayClip", str(out), f"--props={props}",
+                            f"--frames={a}-{b}", "--codec=prores", "--prores-profile=4444", "--pixel-format=yuva444p10le",
+                            "--image-format=png", "--muted", "--log=warn",
+                            "--timeout=90000"], cwd=REMOTION, check=True)   # a busy PC loads the overlay fonts slowly (round 6)
+            return
+        except subprocess.CalledProcessError:
+            if attempt == OVERLAY_TRIES:
+                raise
+            print(f"{only}: render failed, try {attempt} of {OVERLAY_TRIES}; again in {OVERLAY_RETRY_S} s", flush=True)
+            time.sleep(OVERLAY_RETRY_S)
+
+
+def src_hash():
+    """A short hash of remotion/src, so media made later from a deferred list can tell the drawing code changed."""
+    h = hashlib.sha256()
+    for p in sorted((REMOTION / "src").rglob("*")):
+        if p.is_file():
+            h.update(p.relative_to(REMOTION).as_posix().encode("utf-8"))
+            h.update(p.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def render_deferred(layers_dir, wanted=None):
+    """Makes what an export with --defer-media listed instead of making (its deferred_media.json): the transparent
+    cursor, mark, card and overlay clips from the export's own plan snapshot (edit_plan.json beside it), and the privacy
+    blurs, each only if missing; wanted: only these paths (default: every missing one). A blur whose source changed
+    since the export would get another name than the XML's: that stops (export again). Returns the paths made."""
+    d = Path(layers_dir).resolve()
+    jp = d / "deferred_media.json"
+    if not jp.exists():
+        return []
+    job = json.loads(jp.read_text(encoding="utf-8"))
+    want = None if wanted is None else {Path(p).resolve() for p in wanted}
+
+    def todo(entries):
+        for e in entries:
+            p = (d / e["path"]).resolve()
+            if not p.exists() and (want is None or p in want):
+                yield e, p
+    made = []
+    clips = list(todo(job.get("overlays", [])))
+    if clips:
+        if job.get("remotion_src") and job["remotion_src"] != src_hash():
+            print(f"note: remotion/src changed since {d.name} was exported; its {len(clips)} deferred clip(s) are "
+                  "drawn by today's code", flush=True)
+        plan = json.loads((d / job.get("plan", "edit_plan.json")).read_text(encoding="utf-8"))
+        tmp = d / f"_tmp_deferred_{uuid.uuid4().hex[:8]}"   # its own: two builds from one folder (Fable, R108)
+        tmp.mkdir()
+        try:
+            bdir = tmp / "bundle"
+            bundle(bdir)
+            for e, p in clips:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                render_overlay(bdir, plan, e["only"], e["a"], e["b"], p, tmp)
+                made.append(p)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    for e, p in todo(job.get("blurs", [])):
+        got = blur_media(Path(e["src"]), e["first"], e["count"], e["box"], e["tag"], p.parent, e["fps"], e["W"], e["H"])
+        if got.resolve() != p:
+            raise SystemExit(f"{p.name}: its source changed since the export ({got.name} was made instead); export "
+                             f"{d.name} again")
+        made.append(p)
+    if made:                                  # what made them, on disk beside the list (Fable, R108): a Premiere
+        job.setdefault("made", []).append({   # backup built weeks later may have today's drawing code
+            "paths": [p.relative_to(d).as_posix() for p in made], "on": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "remotion_src": src_hash() if clips else None, "export_remotion_src": job.get("remotion_src")})
+        jp.write_text(json.dumps(job, indent=1), encoding="utf-8")
+    return made
 
 
 # ------------------------------------------------------------------------------------------------- the export
@@ -365,7 +475,7 @@ def work_transitions(v1, trs, fps):
     return done, skipped
 
 
-def blur_media(src, first, count, box, tag, out_dir, fps, W, H):
+def blur_media(src, first, count, box, tag, out_dir, fps, W, H, defer=None):
     """count frames of src from its frame `first` (count None: src is a still), blurred inside box (frame px, x0 y0 x1
     y1) and transparent elsewhere, frame-sized: ProRes 4444 with alpha like the cursor and mark clips, or a PNG for a
     still. Video is cropped and blurred in YUV, so the box keeps the recording's colours. The name carries a hash of
@@ -378,6 +488,10 @@ def blur_media(src, first, count, box, tag, out_dir, fps, W, H):
     tag = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in str(tag))
     path = out_dir / (f"blur_{tag}_{src.stem}_{h}.png" if count is None
                       else f"blur_{tag}_{src.stem}_{first:06d}_{count}f_{h}.mov")
+    if defer is not None:     # --defer-media: what makes it, listed for render_deferred; the name is the same
+        defer.append({"path": str(path), "src": str(src), "first": first, "count": count, "box": list(box),
+                      "tag": tag, "fps": fps, "W": W, "H": H})
+        return path
     if path.exists():
         return path
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -441,7 +555,7 @@ def corrections(nest, ids, files, plan, run_dir, out, fps, W, H, N, still_in, st
                 for c in cs) + ". Media in corrections/: frame-sized, transparent but for the clean picture")
 
 
-def privacy_blurs(nest, ids, files, plan, shown, trs, out, fps, W, H, N, still_in, still_dur, report):
+def privacy_blurs(nest, ids, files, plan, shown, trs, out, fps, W, H, N, still_in, still_dur, report, defer=None):
     """R116: each blur David chose (R56: the plan's privacy_masks, from privacy_decisions.json) as clips in the nest,
     on tracks of their own above the recording and below the cursor and marks, so it follows the camera and he can
     trim, move or switch it off; the recording itself is untouched. A blur covers the frames EditPass blurs (t0 <= t
@@ -473,7 +587,7 @@ def privacy_blurs(nest, ids, files, plan, shown, trs, out, fps, W, H, N, still_i
             if x0 == s0 and s0 in trs:
                 x0 -= early(*trs[s0])
             if n is None:                                 # a freeze: its still, blurred, held as long as needed
-                mine.append((x0, x1, blur_media(src, 0, None, bx, m["id"], out / "privacy", fps, W, H), None, None))
+                mine.append((x0, x1, blur_media(src, 0, None, bx, m["id"], out / "privacy", fps, W, H, defer=defer), None, None))
                 continue
             m0 = i0 + x0 - s0                             # the media frame under x0, as on the recording track
             if m0 < 0:
@@ -482,7 +596,7 @@ def privacy_blurs(nest, ids, files, plan, shown, trs, out, fps, W, H, N, still_i
             if x1 <= x0:
                 continue
             h0, h1 = min(handle, m0), max(0, min(handle, n - (m0 + x1 - x0)))
-            mov = blur_media(src, m0 - h0, h0 + x1 - x0 + h1, bx, m["id"], out / "privacy", fps, W, H)
+            mov = blur_media(src, m0 - h0, h0 + x1 - x0 + h1, bx, m["id"], out / "privacy", fps, W, H, defer=defer)
             mine.append((x0, x1, mov, h0, h0 + x1 - x0 + h1))
         placed.append((a, b, m, mine))
         todo += [(p, name) for p in mine]
@@ -533,16 +647,45 @@ def camera_span(plan, fps, N, opening, recap):
     return c_in, c_out
 
 
+def logo_outro_path(run_dir, lg, fps, W, H):
+    """Where logo_outro renders these settings: graphics/logo_outro_<key>.mp4, the key a hash of the settings, the
+    sequence's rate and size, and LOGO_OUTRO_VERSION from version 2 on (pipeline.edit.ppro.logo names it with this)."""
+    ver = {"v": LOGO_OUTRO_VERSION} if LOGO_OUTRO_VERSION != 1 else {}
+    key = json.dumps({**lg, "fps": fps, "w": W, "h": H, **ver}, sort_keys=True)
+    return Path(run_dir) / "graphics" / f"logo_outro_{hashlib.sha256(key.encode('utf-8')).hexdigest()[:8]}.mp4"
+
+
+def logo_fade(fade_out, length_s):
+    """R321: the music fade's (start, end) in seconds: the settings' fade_out, kept as set when it ends by LOGO_TAIL_S
+    before the clip's end; one that ends later is ended there, and if that leaves it shorter than LOGO_MIN_FADE_S it
+    starts earlier (never before 0). Stops on settings that leave no fade at all (Fable's N4: a division by zero)."""
+    f0, f1 = fade_out
+    end = length_s - LOGO_TAIL_S
+    if f1 > end:
+        f1 = end
+        f0 = max(0.0, min(f0, f1 - LOGO_MIN_FADE_S))
+    if f1 - f0 < 0.01:
+        raise SystemExit(f"the logo outro's music fade {list(fade_out)} leaves no fade in a {length_s} s clip that "
+                         f"ends in {LOGO_TAIL_S} s of silence (premiere.logo_fade)")
+    return f0, f1
+
+
+def logo_fade_expr(f0, f1):
+    """The fade as an ffmpeg expression of t (ffmpeg's aeval, per sample): 1 before f0, Premiere's curve
+    ((f1 - t) / (f1 - f0)) ** LOGO_FADE_POWER to f1, then exactly 0."""
+    return f"if(lt(t,{f0:.4f}),1,pow(max({f1:.4f}-t,0)/{f1 - f0:.4f},{LOGO_FADE_POWER}))"
+
+
 def logo_outro(run_dir, plan, fps, W, H):
     """R96: the logo outro as one file at the sequence's size and rate (graphics/logo_outro_<key>.mp4): black, the
     logo fading in, the music at its level and fading out, all from edit_settings.json's logo_outro (read from David's
-    'Outro' sequence). Each version of the settings gets its own file: a project David has open locks the one it
-    uses, and keeps playing it."""
+    'Outro' sequence). R321: the fade in Premiere's own curve, over by LOGO_TAIL_S before the end (logo_fade). Each
+    version of the settings, or of this code (LOGO_OUTRO_VERSION), gets its own file: a project David has open locks
+    the one it uses, and keeps playing it."""
     lg = plan["settings"].get("logo_outro")
     if not lg:
         return None
-    key = json.dumps({**lg, "fps": fps, "w": W, "h": H}, sort_keys=True)
-    path = run_dir / "graphics" / f"logo_outro_{hashlib.sha256(key.encode('utf-8')).hexdigest()[:8]}.mp4"
+    path = logo_outro_path(run_dir, lg, fps, W, H)
     if path.exists():
         return path
     v, L = lg["video"], lg["length_s"]
@@ -551,9 +694,9 @@ def logo_outro(run_dir, plan, fps, W, H):
               f"fade=t=in:st=0:d={v['fade_in_s']},tpad=start_mode=add:start_duration={v['at_s']}:stop_mode=add:"
               f"stop_duration={tail:.4f}:color=black,trim=duration={L},format=yuv420p[v]"]
     for i, m in enumerate(lg["music"], 1):
-        f0, f1 = m["fade_out"]
-        chains.append(f"[{i}:a]atrim=duration={L},aresample=48000,volume={m['level']},"
-                      f"afade=t=out:st={f0}:d={f1 - f0}:curve=tri[m{i}]")
+        f0, f1 = logo_fade(m["fade_out"], L)
+        chains.append(f"[{i}:a]atrim=duration={L},asetpts=PTS-STARTPTS,aresample=48000,volume={m['level']},"   # aeval's
+                      f"aeval=exprs='val(ch)*{logo_fade_expr(f0, f1)}':c=same[m{i}]")    # t is the pts (Fable's L4)
     n = len(lg["music"])
     chains.append("".join(f"[m{i}]" for i in range(1, n + 1)) + f"amix=inputs={n}:normalize=0,"
                   f"aformat=channel_layouts=stereo[a]")
@@ -702,7 +845,7 @@ def assembly(run_dir, out, plan, camera_el, fps, W, H, N, blurs=()):
     st = sub(c, "sourcetrack")
     sub(st, "mediatype", "audio")
     sub(st, "trackindex", 1)
-    if plan.get("click_sound"):                           # R137: the camera's Clicks track (its A2), on its own track
+    if plan.get("click_sound") or plan.get("powerup_sound"):   # R137, R555: the camera's Clicks track (its A2)
         a2 = full.track("audio", "Clicks")                # here too, so David sets the level on the sequence he opens
         c = clipitem(a2, ids, f"{plan['run_id']} camera clicks", o_out, o_out + N, c_in, c_out - k, N0, fps)
         c.remove(c.find("alphatype"))
@@ -825,24 +968,54 @@ def arrow_geometry(png):
     return w, h, (x0 + 1, sum(ys) / len(ys))  # (width, height, tip)
 
 
+_ROUND_NAME = re.compile(rf"(?:{'|'.join(ROUND_PREFIXES)})(?:_r(\d+).*)?", re.I)
+
+
+def round_number(name):
+    """The export round a folder's name stands for, under either name (R327): layers or premiere 1, layers_r4 or
+    premiere_r4 4, a hand-named re-do such as premiere_r3c 3; None for any other name (premiere_check, layers_review)."""
+    m = _ROUND_NAME.fullmatch(name)
+    return int(m.group(1) or 1) if m else None
+
+
+def rounds_in(run_dir):
+    """The run's export rounds under both names: [(number, folder)], the newest last."""
+    found = [(round_number(p.name), p) for p in Path(run_dir).iterdir() if p.is_dir()]
+    return sorted(((n, p) for n, p in found if n is not None), key=lambda r: (r[0], r[1].name))
+
+
 def next_round(run_dir):
-    """premiere/ for the first export, then premiere_r2/, premiere_r3/, ...: every export round gets a folder of its
-    own, so a round David imported keeps the media and plan snapshot his project points at, even when he saved the
-    project elsewhere (csc13 test: round 3 overwrote round 2, which he had imported into round 1's project). Only a
-    folder an export left unfinished (no XML yet) is reused."""
-    for k in range(1, 100):
-        out = run_dir / ("premiere" if k == 1 else f"premiere_r{k}")
-        if not out.exists() or not (any(out.glob("*.prproj")) or any(out.glob("*.xml"))):
-            return out
-    raise SystemExit("too many export rounds")
+    """layers/ for a run's first export, then layers_r2/, layers_r3/, ... (R327; before that premiere/, premiere_r2/, ...,
+    which stay as they are: the numbers carry on from them, so layers_r5 follows premiere_r4). Every export round gets a
+    folder and a number of its own, never one used before, so a round David imported keeps the media and plan snapshot
+    his project points at, even when he saved the project elsewhere (csc13 test: round 3 overwrote round 2, which he had
+    imported into round 1's project). Only the newest round's layers folder, when an export left it unfinished (no XML
+    yet), is reused; a premiere* folder never is."""
+    rounds = rounds_in(run_dir)
+    if not rounds:
+        return run_dir / "layers"
+    top = rounds[-1][0]
+    newest = run_dir / ("layers" if top == 1 else f"layers_r{top}")
+    finished = any(newest.glob("*.prproj")) or any(newest.glob("*.xml"))
+    if [p for n, p in rounds if n == top] == [newest] and not finished:
+        return newest
+    return run_dir / f"layers_r{top + 1}"
 
 
-def export(run_dir, test_overview=False, do_render=True, out=None):
+def export_dir(run_dir, out=None):
+    """The export's folder: --out's, a bare name (layers_r20) inside the run (it had landed in the shell's folder, Row
+    Level round 4, 2026-11-02) and a path as given; else the next round's (next_round)."""
+    if not out:
+        return next_round(run_dir)
+    return (run_dir / out if len(Path(out).parts) == 1 else Path(out)).resolve()
+
+
+def export(run_dir, test_overview=False, do_render=True, out=None, defer_media=DEFER_MEDIA):
     run_dir = Path(run_dir).resolve()
     plan = json.loads((run_dir / "edit_plan.json").read_text(encoding="utf-8"))
     fps, W, H, N = plan["fps"], plan["width"], plan["height"], plan["durationInFrames"]
     f = lambda t: round(t * fps)
-    out = Path(out).resolve() if out else next_round(run_dir)
+    out = export_dir(run_dir, out)
     (out / "overlays").mkdir(parents=True, exist_ok=True)
     (out / "overview").mkdir(exist_ok=True)
     tmp = out / "_tmp"
@@ -860,17 +1033,24 @@ def export(run_dir, test_overview=False, do_render=True, out=None):
     cards = [(k, seg) for k, seg in enumerate(plan["segments"]) if seg.get("card")]     # R39, over long live waits
     card_movs = {k: out / "overlays" / f"card_{k:03d}.mov" for k, _ in cards}
     overlays = list(enumerate(plan.get("overlays") or []))                             # R77, text shown whole
+    refused = editpass_refusals(plan.get("overlays"))
+    if refused:
+        raise SystemExit("the EditPass has no case for these overlays (remotion/src/Overlays.tsx, EDITPASS_LAYOUTS): "
+                         + "; ".join(refused) + ". Add the case, or keep them to the overlay review's library build")
     overlay_movs = {i: out / "overlays" / f"overlay_{i:02d}_{o['id']}.mov" for i, o in overlays}
-    if do_render:
+    jobs = ([("cursor", 0, N - 1, cursor_mov)]
+            + [(f"mark:{i}", f(m["draw0"]), min(N - 1, f(m["fade1"])), mark_movs[i]) for i, m in marks]
+            + [(f"card:{k}", f(seg["t"]), f(seg["t"] + seg["dur"]) - 1, card_movs[k]) for k, seg in cards]
+            + [(f"overlay:{i}", f(o["t0"]), min(N - 1, f(o["t1"]) - 1), overlay_movs[i]) for i, o in overlays])
+    deferred = None
+    if defer_media:                                      # listed for render_deferred, not made (R366)
+        deferred = {"overlays": [{"path": p.relative_to(out).as_posix(), "only": only, "a": a, "b": b}
+                                 for only, a, b, p in jobs], "blurs": []}
+    elif do_render:
         bdir = tmp / "bundle"
         bundle(bdir)
-        render_overlay(bdir, plan, "cursor", 0, N - 1, cursor_mov, tmp)
-        for i, m in marks:
-            render_overlay(bdir, plan, f"mark:{i}", f(m["draw0"]), min(N - 1, f(m["fade1"])), mark_movs[i], tmp)
-        for k, seg in cards:
-            render_overlay(bdir, plan, f"card:{k}", f(seg["t"]), f(seg["t"] + seg["dur"]) - 1, card_movs[k], tmp)
-        for i, o in overlays:
-            render_overlay(bdir, plan, f"overlay:{i}", f(o["t0"]), min(N - 1, f(o["t1"]) - 1), overlay_movs[i], tmp)
+        for only, a, b, p in jobs:
+            render_overlay(bdir, plan, only, a, b, p, tmp)
 
     # -- the nest: recording, cursor, Epic Pen marks (source space, edited time)
     nest = Seq(f"{plan['run_id']} source", "sequence-2", fps, W, H, N)
@@ -927,19 +1107,30 @@ def export(run_dir, test_overview=False, do_render=True, out=None):
         report["not_carried"].append(f"transition at {a / fps:.2f}s: {why}; left as a hard cut")
 
     corrections(nest, ids, files, plan, run_dir, out, fps, W, H, N, still_in, still_dur, report)   # R173
-    blurs = privacy_blurs(nest, ids, files, plan, shown, tr_frames, out, fps, W, H, N, still_in, still_dur, report)
+    blurs = privacy_blurs(nest, ids, files, plan, shown, tr_frames, out, fps, W, H, N, still_in, still_dur, report,
+                          defer=deferred["blurs"] if deferred is not None else None)
 
+    def pack(items, label, name):
+        """Mark clips packed onto as few tracks as fit, the tracks named label 1, label 2, ... (none when no items)."""
+        lanes = []
+        for i, m in sorted(items, key=lambda im: im[1]["draw0"]):
+            a, b = f(m["draw0"]), min(N, f(m["fade1"]) + 1)
+            lane = next((ln for ln in lanes if ln["end"] <= a), None)
+            if lane is None:
+                lane = {"end": 0, "track": nest.track("video", f"{label} {len(lanes) + 1}")}
+                lanes.append(lane)
+            c = clipitem(lane["track"], ids, name(m), a, b, 0, b - a, b - a, fps, alpha="straight")
+            files.el(c, mark_movs[i], frames=b - a, w=W, h=H)
+            lane["end"] = b
+        return lanes
+
+    # R258: marks the take never made (added in the edit) go on tracks of their own, apart from the take's, so David
+    # can move, trim or delete them as a set
     dims = [(i, m) for i, m in marks if m["style"] == "dim"]   # R142: the highlighter sits below the cursor, so the
-    dim_lanes = []                                        # pointer stays bright over the dim, as in the proxy
-    for i, m in sorted(dims, key=lambda im: im[1]["draw0"]):
-        a, b = f(m["draw0"]), min(N, f(m["fade1"]) + 1)
-        lane = next((ln for ln in dim_lanes if ln["end"] <= a), None)
-        if lane is None:
-            lane = {"end": 0, "track": nest.track("video", f"Highlighter {len(dim_lanes) + 1}")}
-            dim_lanes.append(lane)
-        c = clipitem(lane["track"], ids, f"highlight {m['step']}", a, b, 0, b - a, b - a, fps, alpha="straight")
-        files.el(c, mark_movs[i], frames=b - a, w=W, h=H)
-        lane["end"] = b
+    dim_lanes = pack([im for im in dims if not im[1].get("added")], "Highlighter",   # pointer stays bright over the
+                     lambda m: f"highlight {m['step']}")                            # dim, as in the proxy
+    added_dim_lanes = pack([im for im in dims if im[1].get("added")], "Added highlighter",
+                           lambda m: f"added highlight {m['step']}")
 
     v2 = nest.track("video", "Cursor")
     starts = {0: "cursor (rest)"}
@@ -953,21 +1144,20 @@ def export(run_dir, test_overview=False, do_render=True, out=None):
         files.el(c, cursor_mov, frames=N, w=W, h=H)
     report["nest"]["V2"] = f"cursor in {len(bounds) - 1} clips (one per move), click rings included"
 
-    lanes = []                                            # Epic Pen marks, packed onto as few tracks as fit
-    for i, m in sorted(marks, key=lambda im: im[1]["draw0"]):
-        if m["style"] == "dim":                           # on its own tracks, below the cursor (above)
-            continue
-        a, b = f(m["draw0"]), min(N, f(m["fade1"]) + 1)
-        lane = next((ln for ln in lanes if ln["end"] <= a), None)
-        if lane is None:
-            lane = {"end": 0, "track": nest.track("video", f"Marks {len(lanes) + 1}")}
-            lanes.append(lane)
-        c = clipitem(lane["track"], ids, f"{m['kind']} {m['step']}", a, b, 0, b - a, b - a, fps, alpha="straight")
-        files.el(c, mark_movs[i], frames=b - a, w=W, h=H)
-        lane["end"] = b
-    report["nest"]["V3+"] = (f"{len(marks) - len(dims)} Epic Pen marks on {len(lanes)} track(s)"
-                             + (f"; {len(dims)} highlighter(s) (R142) on {len(dim_lanes)} track(s) below the cursor"
-                                if dims else ""))
+    pens = [(i, m) for i, m in marks if m["style"] != "dim"]   # Epic Pen marks (the dims are below the cursor)
+    added_pens = [im for im in pens if im[1].get("added")]
+    added_dims = [im for im in dims if im[1].get("added")]
+    lanes = pack([im for im in pens if not im[1].get("added")], "Marks", lambda m: f"{m['kind']} {m['step']}")
+    added_lanes = pack(added_pens, "Added marks", lambda m: f"added {m['kind']} {m['step']}")
+    take_dims = len(dims) - len(added_dims)
+    report["nest"]["V3+"] = (f"{len(pens) - len(added_pens)} Epic Pen marks on {len(lanes)} track(s)"
+                             + (f"; {take_dims} highlighter(s) (R142) on {len(dim_lanes)} track(s) below the cursor"
+                                if take_dims else ""))
+    if added_pens or added_dims:
+        report["nest"]["added marks"] = (
+            f"R258: marks added in the edit (the take never made them), on tracks of their own: {len(added_pens)} "
+            f"on {len(added_lanes)} 'Added marks' track(s), {len(added_dims)} highlighter(s) on "
+            f"{len(added_dim_lanes)} 'Added highlighter' track(s) below the cursor")
     close_tracks(nest)
 
     # -- the top sequence: the nest under the camera, overview marks, narration
@@ -1016,26 +1206,37 @@ def export(run_dir, test_overview=False, do_render=True, out=None):
             sub(st, "trackindex", 1)
             pieces += 1
     report["top"]["A1"] = f"{len(plan['narration'])} narration lines in {pieces} clips"
-    cs = plan.get("click_sound")
-    if cs:                                                # R137: a quiet click at each click ring, on its own track,
-        a2 = top.track("audio", "Clicks")                 # where David sets the level
-        src = run_dir / cs["src"]
-        nf = probe_frames(src, fps, whole=True)
-        last, n_clicks = -1, 0
-        for c in sorted(cs.get("at") or plan["cursor"]["clicks"], key=lambda c: c["t"]):   # the plan's sounded clicks
-            s0 = f(c["t"])
-            if s0 < max(0, last) or s0 >= N:              # one at a time; a click on another's tail is left out
-                continue
+    cs, ps = plan.get("click_sound"), plan.get("powerup_sound")
+    if cs or ps:                                          # R137: a quiet click at each click ring, on its own track,
+        a2 = top.track("audio", "Clicks")                 # where David sets the level; R555: the power-ups with them
+        evs = []
+        for snd, kind, at in ((cs, "click", (cs or {}).get("at") or plan["cursor"]["clicks"] if cs else []),
+                              (ps, "power-up", (ps or {}).get("at") or [])):
+            if snd:
+                src = run_dir / snd["src"]
+                nf = probe_frames(src, fps, whole=True)
+                evs += [(f(c["t"]), kind, c["step"], src, nf) for c in at]
+        evs.sort(key=lambda e: (e[0], e[1] != "power-up"))
+        last, n_clicks, n_ups = -1, 0, 0
+        for i, (s0, kind, step_id, src, nf) in enumerate(evs):   # the plan's sounded clicks, one at a time: a click
+            if s0 < max(0, last) or s0 >= N:              # on another's tail is left out; a power-up is never left
+                continue                                  # out by the next one: it ends where that one starts
             s1 = min(N, s0 + nf)
-            ci = clipitem(a2, ids, f"click {c['step']}", s0, s1, 0, s1 - s0, nf, fps, premiereChannelType="mono")
+            if kind == "power-up":
+                nxt = next((e[0] for e in evs[i + 1:] if e[1] == "power-up" and e[0] > s0), None)
+                if nxt is not None:
+                    s1 = min(s1, nxt)
+            ci = clipitem(a2, ids, f"{kind} {step_id}", s0, s1, 0, s1 - s0, nf, fps, premiereChannelType="mono")
             ci.remove(ci.find("alphatype"))
             files.el(ci, src, frames=nf, audio={"rate": 48000, "channels": 1})
             st = sub(ci, "sourcetrack")
             sub(st, "mediatype", "audio")
             sub(st, "trackindex", 1)
-            last, n_clicks = s1, n_clicks + 1
-        report["top"]["A2"] = (f"Clicks: {n_clicks} click sounds (R137, peak {cs['peak_dbfs']} dBFS; set the track's "
-                               "level in Premiere)")
+            last = s1
+            n_clicks, n_ups = n_clicks + (kind == "click"), n_ups + (kind == "power-up")
+        report["top"]["A2"] = (f"Clicks: {n_clicks} click sounds (R137, peak {(cs or {}).get('peak_dbfs')} dBFS)"
+                               + (f" and {n_ups} power-up sounds (R555, peak {ps['peak_dbfs']} dBFS)" if ps else "")
+                               + "; set the track's level in Premiere")
     close_tracks(top)
 
     cues = plan["captions"]["cues"]
@@ -1071,6 +1272,17 @@ def export(run_dir, test_overview=False, do_render=True, out=None):
         write_xml(out / f"{plan['run_id']}_hard_cuts.xml")
         report["nest"]["fallback"] = (f"{plan['run_id']}_hard_cuts.xml: the same edit with hard cuts, if the "
                                       "transitions stop the import (they are listed under the nest's V1)")
+    if deferred is not None:                             # R366: what --defer-media left for Premiere to make
+        for e in deferred["blurs"]:
+            e["path"] = Path(e["path"]).resolve().relative_to(out).as_posix()
+        (out / "deferred_media.json").write_text(json.dumps({
+            "what": "renders only Premiere uses, listed instead of made (pipeline.edit.premiere --defer-media); "
+                    "pipeline.edit.ppro.project makes the missing ones before it builds, or "
+                    "python -m pipeline.edit.premiere --render-deferred <this folder>",
+            "plan": "edit_plan.json", "remotion_src": src_hash(), **deferred}, indent=1), encoding="utf-8")
+        report["deferred"] = (f"{len(deferred['overlays'])} transparent clip(s) and {len(deferred['blurs'])} privacy "
+                              "blur(s) listed in deferred_media.json, not made (--defer-media): the Remotion final "
+                              "draws them itself; pipeline.edit.ppro.project makes them before a Premiere build")
     (out / "export_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     shutil.copy2(run_dir / "edit_plan.json", out / "edit_plan.json")   # what pipeline.edit.readback compares with
     lc = run_dir / "linecheck" / "report.md"                            # R85: the line check made for this plan
@@ -1087,7 +1299,7 @@ def export(run_dir, test_overview=False, do_render=True, out=None):
 # Premiere imports a caption file as a clip whose in point is its first cue, so wherever it is dropped becomes the
 # first cue's time (take 05's captions ran 1.05 s early from a drop at 0:00). Both files therefore open with a
 # one-frame anchor cue at 0:00: dropped at 0:00, every cue lands on its words (R54); David deletes the anchor.
-ANCHOR = "\u00a0"   # a no-break space
+ANCHOR = " "
 # Premiere treats every TTML region as full-screen and keeps only its alignment, which is its own 3x3 caption grid:
 # displayAlign gives the row, textAlign the column (R53).
 GRID_ALIGN = {"top": "before", "middle": "center", "bottom": "after"}
@@ -1296,8 +1508,14 @@ def main(argv):
     if not args:
         print(__doc__)
         return 2
+    if "--render-deferred" in argv:
+        made = render_deferred(args[0])
+        print(f"{len(made)} deferred render(s) made in {args[0]}")
+        return 0
     out = next((a.split("=", 1)[1] for a in argv if a.startswith("--out=")), None)
-    xml, report = export(args[0], test_overview="--test-overview" in argv, do_render="--no-render" not in argv, out=out)
+    defer = "--defer-media" in argv or (DEFER_MEDIA and "--make-media" not in argv)
+    xml, report = export(args[0], test_overview="--test-overview" in argv, do_render="--no-render" not in argv, out=out,
+                         defer_media=defer)
     print(xml)
     print(json.dumps(report, indent=2))
     return 0

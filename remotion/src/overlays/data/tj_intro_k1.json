@@ -1,0 +1,29 @@
+{
+"_note": "R2A K1 (03-C's intro, the 2026-11-07 batch): research/overlay_build/tj1_intros/R2A/blender/k1_bullets.py's render timeline (scripts/remotion_data.py). TjIntrosR2A.tsx reads it.",
+"segments": {
+"bars": [
+1,
+16
+],
+"lines": [
+17,
+32
+],
+"pairs": [
+33,
+50
+],
+"clean": [
+51,
+66
+]
+},
+"panel": [
+590,
+490
+],
+"resolution": [
+885,
+735
+]
+}

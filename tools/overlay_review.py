@@ -1,9 +1,12 @@
 """The overlay build's harness (R149 to R154; docs/OVERLAY_BUILD_PLAN_qs1a.md): cards, checks, renders and the
 Premiere review project for an exercise's overlays (Section A's by default).
 
-    python tools/overlay_review.py init runs/<run_id>/premiere_rN exercises/<ex>/overlays_review.json
+    python tools/overlay_review.py init runs/<run_id>/layers_rN exercises/<ex>/overlays_review.json
            --out=overlays_review_r1 --work=research/overlay_build/<prefix> [--steps=...] [--art=...]
                                                           # a new exercise's review round: <run>/<out>/round.json
+    python tools/overlay_review.py precheck runs/<run_id> exercises/<ex>/overlays_review.json [--out=...] [--no-named]
+                                                          # R366: straight after the plan, no layers, no render: what
+                                                          # cards, check and stage 8's overlay checks would stop on
     python tools/overlay_review.py cards                  # manifest -> timed cards, variants, collision report
     python tools/overlay_review.py check <key>            # one builder's version: lint, types, stills, checks
     python tools/overlay_review.py render [<key> ...]     # final clips of every version that passed (one bundle)
@@ -63,7 +66,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-RUN = ROOT / "runs" / "qs1a_20261014_full_take01"
+from pipeline.config import ARCHIVE_RUNS, run_dir, run_path  # noqa: E402
+
+RUN = run_dir("qs1a_20261014_full_take01")               # runs/, else its archive on G: (moved 2026-10-29)
 SOURCE_ROUND = RUN / "premiere_r10"                       # round 8 as built (premiere_r9 replaced before David saw it)
 REVIEW = RUN / "overlays_review_r4"                       # review round 4, on round 8 (round 3: overlays_review_r3,
                                                           # on round 7; round 2: overlays_review_r2, on round 6;
@@ -88,18 +93,36 @@ CONFIGURED = None             # with --review: the review folder whose round.jso
 
 
 def _abs(p):
-    """A round.json path: relative to AIDrivenVideo, or absolute."""
+    """A round.json path: relative to AIDrivenVideo, or absolute. A run's path ("runs/<name>/...", or absolute under
+    runs/) that isn't there any more is where the run is now (config.run_path: an archived run, Section A's on G:); so is
+    one whose runs/<name>.MOVED.md pointer says the copy under runs/ is partial (config.run_dir; Section A's rebuild,
+    R397, restored part of it to D: on 2026-11-03)."""
     p = Path(p)
-    return (p if p.is_absolute() else ROOT / p).resolve()
+    q = p if p.is_absolute() else ROOT / p
+    run = p.relative_to(ROOT / "runs").parts[:1] if p.is_absolute() and p.is_relative_to(ROOT / "runs") else \
+        p.parts[1:2] if p.parts[:1] == ("runs",) else ()
+    moved = bool(run) and (ROOT / "runs" / f"{run[0]}.MOVED.md").exists()
+    if (not q.exists() or moved) and (p.is_absolute() or p.parts[:1] == ("runs",)):
+        q = run_path(p)
+    return q.resolve()
 
 
 def _rel(p):
-    """A path as round.json keeps it: relative to AIDrivenVideo where it is inside it, posix."""
+    """A path as round.json keeps it: relative to AIDrivenVideo where it is inside it, posix; a run moved to the
+    archive (config.ARCHIVE_RUNS) as "runs/<name>/...", as it was recorded before the move (_abs finds it there). A run
+    behind a junction (runs/<name> pointing at G:\\aidv_runs\\<name> since 2026-12-03) is "runs/<name>/..." too, by the
+    junction's own target, however the path was given (job Q1, Q2's note: round.json had recorded absolute G: paths)."""
     p = Path(p).resolve()
-    try:
-        return p.relative_to(ROOT).as_posix()
-    except ValueError:
-        return p.as_posix()
+    for base, head in ((ROOT, ()), (ARCHIVE_RUNS, ("runs",))):
+        try:
+            return Path(*head, p.relative_to(base)).as_posix()
+        except ValueError:
+            pass
+    for d in (p, *p.parents):
+        j = ROOT / "runs" / d.name
+        if d.name and j.exists() and j.resolve() == d:
+            return Path("runs", d.name, p.relative_to(d)).as_posix()
+    return p.as_posix()
 
 
 def round_of(folder):
@@ -253,9 +276,11 @@ def _render_frames(todo, plan, out):
                     shutil.copy2(src, dst)
         jobs = out / f"_jobs_{os.getpid()}_{threading.get_ident()}.json"
         jobs.write_text(json.dumps([{"frame": f, "out": f"f_{f:06d}.png"} for f in todo]), encoding="utf-8")
+        from pipeline.edit import render_tmp             # R625: the renderer's temp folders removed here (04-C)
         try:
-            subprocess.run(["node", "scripts/stills.mjs", str(plan_path()), str(pub), str(out), str(jobs),
-                            "1"], cwd=REMOTION, check=True, capture_output=True)
+            with render_tmp.own("frames") as tmp:
+                subprocess.run(["node", "scripts/stills.mjs", str(plan_path()), str(pub), str(out), str(jobs),
+                                "1"], cwd=REMOTION, check=True, capture_output=True, env=render_tmp.env(tmp))
         finally:
             shutil.rmtree(pub, ignore_errors=True)
             jobs.unlink(missing_ok=True)
@@ -264,25 +289,24 @@ def _render_frames(todo, plan, out):
 # ------------------------------------------------------------------------------------------------------ cards
 class Log:
     def __init__(self):
-        self.warnings, self.notes = [], []
+        self.warnings, self.notes, self.fixes = [], [], []   # fixes: the card rules' (round_lints.fix_cards)
 
 
 def screen_area(layer, plan, t):
-    """The screen box (x, y, w, h) a piece covers, for its variant and the collision report: its box, its pinned
-    target's screen box widened by a typical piece, or the title-safe band its edge implies."""
-    from pipeline.edit import camera as cam
-    W, H = plan["width"], plan["height"]
-    if layer.get("box"):
-        b = layer["box"]
-        return b["x"], b["y"], b["w"], b["h"]
-    if layer.get("pin"):
-        p = layer["pin"]
-        s, cx, cy = cam.cam_at(plan.get("camera"), t, W, H)
-        x, y = (p["x"] - cx) * s + W / 2, (p["y"] - cy) * s + H / 2
-        return max(0, x - 120), max(0, y - 120), p["w"] * s + 240, p["h"] * s + 240
-    e = layer.get("edge") or "top"
-    return {"top": (96, 54, W - 192, 300), "bottom": (96, 560, W - 192, 310), "left": (96, 54, 640, 816),
-            "right": (W - 736, 54, 640, 816)}.get(e, (96, 54, W - 192, 816))
+    """The screen box (x, y, w, h) a piece covers, for the collision report: pipeline.edit.checks.overlay_screen_box
+    (the whole frame for a chapter card, its box, its pinned target's screen box widened by a typical piece, or the
+    title-safe band its edge implies). A chapter card read as a band at the top until round 2, so over_marks missed
+    the "Interactive sheet" mark under Athena's Part 3 card (round 1, finding 9)."""
+    from pipeline.edit import checks as ck
+    x0, y0, x1, y1 = ck.overlay_screen_box(layer, plan, t)
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def variant_area(layer, plan, t):
+    """Where R140's brightness is read for a piece's variant: its screen area, but a full-frame card's from the top
+    band as before (96, 54 to 1824, 354), so fix B's whole-frame area leaves the chapter cards' look as it was."""
+    from pipeline.edit import checks as ck
+    return (96, 54, plan["width"] - 192, 300) if ck.full_frame(layer) else screen_area(layer, plan, t)
 
 
 def brightness(png, area):
@@ -333,12 +357,8 @@ def opening_contract(layers, meta, track_of, plan):
 
 
 def cmd_cards(_):
-    from pipeline.edit import plan as planner
     plan = load_plan()
     doc = json.loads(STEPS.read_text(encoding="utf-8"))
-    sub = lambda x: re.sub(r"\{(\w+)\}", lambda m_: doc["variables"].get(m_.group(1), m_.group(0)), x)
-    placed = {n["step"]: n for n in plan["narration"]}
-    log = Log()
     full = json.loads(MANIFEST.read_text(encoding="utf-8"))
     other = foreign_ids()                                 # contract 1: remotion/review/items/ is shared
     clash = sorted({o["id"] for o in full["overlays"]} & other.keys())
@@ -346,21 +366,74 @@ def cmd_cards(_):
         raise SystemExit("piece ids another exercise's manifest uses (their versions share remotion/review/items/; "
                          "rename them in " + _rel(MANIFEST) + "): " +
                          "; ".join(f"{i} ({_rel(other[i])})" for i in clash))
+    layers, meta, _, by_id, log = time_cards(plan, doc, full, stop_now, live=REVIEW / "_tmp" / "manifest.json")
+    fps = plan["fps"]
+    frames = frames_of([ly["t0"] + 0.5 for ly in layers], plan)
+    cards = []
+    for ly in layers:
+        review = meta[ly["id"]].get("review", {})
+        if ly.get("variant", "auto") == "auto":            # R140: dark on a light screen, light on a dark one
+            png = frames[max(0, min(plan["durationInFrames"] - 1, round((ly["t0"] + 0.5) * fps)))]
+            mean = brightness(png, variant_area(ly, plan, ly["t0"] + 0.5))
+            ly["variant"] = "dark" if mean >= 128 else "light"
+            ly["_brightness"] = round(mean)
+        ly.pop("plan_overlay", None)
+        card = {"layer": ly, "review": review, "t0_tc": tc(ly["t0"], fps), "t1_tc": tc(ly["t1"], fps),
+                "items_tc": [{"key": it.get("key"), "text": it.get("text"), "at_tc": tc(it["at"], fps)}
+                             for it in ly.get("items", [])]}
+        write_json(REVIEW / "cards" / f"{ly['id']}.json", card)
+        cards.append(card)
+    write_json(REVIEW / "cards.json", cards)
+    frames_of([t for c in cards for _, t in check_times(c["layer"])], plan)   # every check's frames, cached once
+    report = collisions(cards, plan, by_id)
+    writable(REVIEW / "collisions.md").write_text(report, encoding="utf-8")
+    for w in log.warnings:
+        print("warning:", w)
+    print(f"{len(cards)} cards -> {REVIEW / 'cards'}; collisions -> {REVIEW / 'collisions.md'}")
+
+
+def stop_now(message):
+    raise SystemExit(message)
+
+
+def time_cards(plan, doc, full, stop, live=None):
+    """`cards` up to its first frame: the manifest `full` (David's dropped pieces left out, R163, R168) timed on the
+    plan with the steps doc's words, its holds and outlines set, then everything `cards` stops on before a card is
+    written (contract 2, R272's two, the gate), each stop given to stop(message) in that order: `cards` raises on the
+    first (stop_now), `precheck` (R366) collects them all. live: where `cards` keeps the manifest it timed (REVIEW/_tmp);
+    without one nothing is written. Returns (layers, meta, track_of, by_id, log)."""
+    from pipeline.edit import plan as planner
+    sub = lambda x: re.sub(r"\{(\w+)\}", lambda m_: doc["variables"].get(m_.group(1), m_.group(0)), x)
+    placed = {n["step"]: n for n in plan["narration"]}
+    log = Log()
     kept = dict(full, overlays=[o for o in full["overlays"] if not o.get("review", {}).get("dropped")])
-    live = REVIEW / "_tmp" / "manifest.json"                # David's dropped pieces left out (R163, R168)
-    write_json(live, kept)
-    layers = planner.plan_overlays(live, placed, plan["settings"]["marks"], sub, log)
+    if live:
+        write_json(live, kept)
+    layers = planner.plan_overlays(live, placed, plan["settings"]["marks"], sub, log,
+                                   doc=None if live else json.loads(json.dumps(kept)))
+    si_notes, si_warns = planner.stand_in_cards(layers, plan)   # R675 (7): a card for a window the take didn't record
+    for n in si_notes:                                    # comes up as its click's ring goes (then R166 below)
+        print("note:", n)
+    log.warnings += si_warns
     for n in planner.after_draws(layers, plan.get("marks", {}).get("layers", [])):   # R166: not during a draw
         print("note:", n)
     from pipeline.edit import checks as ck                # R185: the last part stays long enough to read; the next
     track_of = {o["id"]: o.get("review", {}).get("track", "picked") for o in kept["overlays"]}   # piece on the
-    for n in ck.hold_for_reading([ly for ly in layers if track_of.get(ly["id"]) == "picked"]):  # track waits up to 1 s
+    for n in ck.hold_for_reading([ly for ly in layers if track_of.get(ly["id"]) == "picked"],   # track waits up to
+                                 plan=plan):  # 1 s; a hold stops at the next camera move if it covers (round 2)
         print("note:", n)
         if n.startswith("R185 flag"):
             log.warnings.append(n)
     for n in planner.after_draws(layers, plan.get("marks", {}).get("layers", [])):   # a held-back entrance can land
         print("note (after R185):", n)                                              # in a draw: R166 again
+    for n in ck.release_outlines(layers):                 # T6: a choice panel's outline goes on the next option's word
+        print("note:", n)
     meta = {o["id"]: o for o in kept["overlays"]}
+    from pipeline.edit import round_lints as rl            # loop build 1: a term chip or keys card into title-safe
+    log.fixes = rl.fix_cards(layers, plan, meta,           # (G15), off a caption's box (G15), to its sentence's end
+                             only={ly["id"] for ly in layers if track_of.get(ly["id"]) == "picked"})   # (G26)
+    for f in log.fixes:
+        print("fixed by rule:", f["what"])
     fps, N = plan["fps"], plan["durationInFrames"]
     end = (N - 1) / fps
     for ly in layers:                     # word-timed props (meaning_at_word -> meaning_at) are plan_overlays' own
@@ -375,34 +448,71 @@ def cmd_cards(_):
                                     f"{tc(ly['t1'], fps)}, less its exit): it would never show")
     broken = opening_contract(layers, meta, track_of, plan)   # contract 2, before any card is written
     if broken:
-        raise SystemExit(broken)
-    frames = frames_of([ly["t0"] + 0.5 for ly in layers], plan)
-    cards = []
-    for ly in layers:
-        review = meta[ly["id"]].get("review", {})
-        if ly.get("variant", "auto") == "auto":            # R140: dark on a light screen, light on a dark one
-            png = frames[max(0, min(plan["durationInFrames"] - 1, round((ly["t0"] + 0.5) * fps)))]
-            mean = brightness(png, screen_area(ly, plan, ly["t0"] + 0.5))
-            ly["variant"] = "dark" if mean >= 128 else "light"
-            ly["_brightness"] = round(mean)
-        ly.pop("plan_overlay", None)
-        card = {"layer": ly, "review": review, "t0_tc": tc(ly["t0"], fps), "t1_tc": tc(ly["t1"], fps),
-                "items_tc": [{"key": it.get("key"), "text": it.get("text"), "at_tc": tc(it["at"], fps)}
-                             for it in ly.get("items", [])]}
-        write_json(REVIEW / "cards" / f"{ly['id']}.json", card)
-        cards.append(card)
-    write_json(REVIEW / "cards.json", cards)
-    frames_of([t for c in cards for _, t in check_times(c["layer"])], plan)   # every check's frames, cached once
-    report = collisions(cards, plan)
-    writable(REVIEW / "collisions.md").write_text(report, encoding="utf-8")
-    for w in log.warnings:
-        print("warning:", w)
-    print(f"{len(cards)} cards -> {REVIEW / 'cards'}; collisions -> {REVIEW / 'collisions.md'}")
+        stop(broken)
+    loose = [ly["id"] for ly in layers if ly.get("dim") and not (ly.get("layout") == "aside" and ly.get("frame") == "card"
+                                                                  and ly.get("box"))]
+    if loose:                             # R368: Aside draws the dim only behind a card with a box, and `check` takes it
+        stop(f"R368: dim is for an aside's card with a box (frame 'card', box), and {', '.join(loose)} isn't one: "
+             "Aside would draw no dim and `check` would still measure as if it did (Fable, R108)")
+    by_id = {s["id"]: s for s in doc["steps"]}
+    picked = [ly for ly in layers if track_of.get(ly["id"]) == "picked"]
+    drift = [f"{ly['id']} on {ly['step']}: up {ly['t1'] - ly['t0']:.2f} s ({tc(ly['t0'], fps_)} to {tc(ly['t1'], fps_)}), "
+             f"its line planned for card_s {by_id[ly['step']]['card_s']} s"
+             for fps_ in [plan["fps"]] for ly in picked if ly.get("layout") == "chapter_card"
+             and (by_id.get(ly["step"]) or {}).get("card_s")
+             and abs((ly["t1"] - ly["t0"]) - by_id[ly["step"]]["card_s"]) > 0.05]
+    if drift:                             # R272: make_steps.py's card_s restates the card's hold, the overlay tail
+        stop("R272: a chapter card's length and its line's card_s disagree (make_overlays.py's hold_s "
+             "and exit_s against make_steps.py's CARD_S / CARD1_S; plan again after setting one):\n  "
+             + "\n  ".join(drift))   # and its exit: two places, so a drift stops here, named
+    under = ck.check_cards(plan, picked, by_id)       # R272: a chapter card over its own line only
+    if under:
+        stop("R272: a chapter card over a line that isn't its own (make_steps.py's card_line, card_s "
+             "and card_until):\n" + "\n".join(f"  {f['tc']} {f['what']}" for f in under))
+    stops, listed = overlay_gate(plan, picked, by_id, meta)   # R267 round 2: G13, T6, K9 stop the round
+    log.warnings += listed
+    if stops:
+        stop("R267 round 2 (VIDEO_RULES G13, G15, T6, K9): an overlay over what a line is about or under "
+             "a caption, an outline never released, or a value's label cut off with no tag "
+             "(make_overlays.py: placement, until_word, chosen_until_word, a tag; the plan's caption "
+             "placement; or review.waive with the reason):\n" + "\n".join(f"  {s}" for s in stops))
+    return layers, meta, track_of, by_id, log
 
 
-def collisions(cards, plan):
-    """One overlay at a time on the main track, no overlay over a click mark's draw (R51), nothing in the captions'
-    band: reported, not enforced; David judges in Premiere (R149)."""
+def overlay_gate(plan, picked, by_id, meta, named_boxes=(), more=()):
+    """R267 round 2 (fix G; R261: a check that only informs is a check nobody acts on): what stops `cards` before a
+    card is written, (stops, listed). Stops: an overlay over a click target, a mark or what a line is about (G13, by
+    its box, pin or the whole frame); one under a caption's own box as the plan placed it (G15: the plan's captions
+    don't know the round's overlays, so the fix may be in the captions); a choice panel's outline never released
+    (T6); a value named with its label cut off and no tag beside it (K9). Listed instead: a G13 or G15 finding on a
+    piece whose area is only guessed from its edge (`check` measures its drawn extent and fails it there), and any
+    finding the piece's review block waives with a reason (review.waive {"G13": "why"}, as for the measured
+    checks). `precheck` (R366) adds stage 8's: named_boxes (checks.check_named's, the terms a line names where the
+    recording shows them) for G13, and more, other findings sorted the same way (R300's)."""
+    from pipeline.edit import checks as ck
+    by = {ly["id"]: ly for ly in picked}
+    stops, listed = [], []
+    g15 = ck.overlay_captions(plan, picked) if (plan.get("captions") or {}).get("cues") else []
+    for f in ck.check_overlay_cover(plan, picked, named_boxes) + g15 + ck.check_outlines(picked) + \
+            ck.check_value_labels(plan, by_id, picked) + list(more):
+        ly = by.get(f.get("id")) or {}
+        waive = ((meta.get(f.get("id")) or {}).get("review") or {}).get("waive") or {}
+        if f["rule"] in waive:
+            listed.append(f"{f['tc']} {f['rule']} waived ({waive[f['rule']]}): {f['what']}")
+        elif f["rule"] in ("G13", "G15") and not (ly.get("box") or ly.get("pin") or ck.full_frame(ly)):
+            listed.append(f"{f['tc']} {f['rule']} (its area is a guess from its edge; `check` measures it): "
+                          f"{f['what']}")
+        else:
+            stops.append(f"{f['tc']} {f['rule']}: {f['what']}")
+    return stops, listed
+
+
+def collisions(cards, plan, by_id=None):
+    """One overlay at a time on the main track, no overlay over a click mark's draw (R51), none over a mark's box and
+    no highlighter dim beside one (R255); round 2's: none over a click target, a mark or what a line is about (G13),
+    none under a caption's own box (G15), outlines released (T6), values' labels in frame or tagged (K9, with by_id,
+    the steps by id). Reported here; `cards` stops on them (overlay_gate) and `check` fails G13 and G15 on what a
+    version draws."""
     fps = plan["fps"]
     main = sorted((c for c in cards if c["review"].get("track", "picked") == "picked"), key=lambda c: c["layer"]["t0"])
     lines = ["# Overlay collisions (reported, not enforced)", "", "Times are timecodes on the full sequence.", ""]
@@ -427,23 +537,375 @@ def collisions(cards, plan):
             n += 1
             lines.append(f"- {ly['id']} ({c['t0_tc']} to {c['t1_tc']}): " + "; ".join(hit))
     lines += [] if n else ["- none"]
-    lines += ["", "## In the captions' band (below y 870)"]
-    n = 0
-    for c in cards:
-        x, y, w, h = screen_area(c["layer"], plan, c["layer"]["t0"])
-        if y + h > 870 and c["layer"].get("layout") != "chapter_card":
-            n += 1
-            lines.append(f"- {c['layer']['id']} at {c['t0_tc']}: its area reaches y {round(y + h)}")
-    lines += [] if n else ["- none"]
+    lines += ["", "## Over a mark's box (R255: the overlay keeps clear of the marked area)"]
+    lines += over_marks(main, plan) or ["- none"]
+    lines += ["", "## A highlighter dim beside an overlay (R255, P2: a rectangle or an arrow beside an overlay)"]
+    lines += dims_beside(main, plan) or ["- none"]
     from pipeline.edit import checks as ck                # R185, after the cards' holds
+    picked = [c["layer"] for c in main]
+    lines += ["", "## Over a click target, a mark or what a line is about (G13; `cards` stops on these)"]
+    lines += [f"- {f['tc']} {f['what']}" for f in ck.check_overlay_cover(plan, picked)] or ["- none"]
+    lines += ["", "## Under a caption's own box (G15: the cues as placed, not a band; `cards` stops on these)"]
+    lines += ([f"- {f['tc']} {f['what']}" for f in ck.overlay_captions(plan, picked)]
+              if (plan.get("captions") or {}).get("cues") else []) or ["- none"]
+    lines += ["", "## A choice panel's outline (T6)"]
+    lines += [f"- {f['tc']} {f['what']}" for f in ck.check_outlines(picked)] or ["- none"]
+    lines += ["", "## A value's row and column labels (K9)"]
+    lines += ([f"- {f['tc']} {f['what']}" for f in ck.check_value_labels(plan, by_id, picked)]
+              if by_id and plan.get("narration") else []) or ["- none"]
     lines += ["", "## Up long enough to read (R185)"]
     short = ck.display_time([c["layer"] for c in main])
     lines += [f"- {f['tc']} {f['what']}" for f in short] or ["- none"]
     return "\n".join(lines) + "\n"
 
 
+def _up_together(ly, m, step=0.2):
+    """The times (edit s) both the overlay layer ly and the mark m are up, every step seconds, ends included."""
+    a, b = max(ly["t0"], m["draw0"]), min(ly["t1"], m["fade1"])
+    if b <= a:
+        return []
+    n = max(1, int((b - a) / step))
+    return [a + (b - a) * k / n for k in range(n + 1)]
+
+
+def over_marks(main, plan):
+    """R255: each overlay on the main track that covers a drawn mark's box (a rectangle, an arrow's tail to head) while
+    both are up, through the camera (the marks are drawn on the recording; the overlays sit on the screen). The
+    highlighter's dim is the next section's. Reported, not enforced (R149: David judges overlays in Premiere)."""
+    from pipeline.edit import checks as ck
+    W, H, keys, fps = plan["width"], plan["height"], plan.get("camera") or [], plan["fps"]
+    pad = (plan.get("marks", {}).get("style") or {}).get("stroke_px", 5)
+    marks = [m for m in plan.get("marks", {}).get("layers", []) if m.get("kind") != "highlight"]
+    out = []
+    for c in main:
+        ly, hit = c["layer"], []
+        for m in marks:
+            for t in _up_together(ly, m):
+                x, y, w, h = screen_area(ly, plan, t)
+                if ck._overlap((x, y, x + w, y + h), ck._screen_box(keys, t, ck._mark_box(m), W, H, pad=pad)):
+                    hit.append(f"the {'added ' if m.get('added') else ''}{m['kind']} of {m['step']} (up "
+                               f"{tc(m['draw0'], fps)} to {tc(m['fade1'], fps)}), from {tc(t, fps)}")
+                    break
+        if hit:
+            out.append(f"- {ly['id']} ({c['t0_tc']} to {c['t1_tc']}) covers " + "; ".join(hit))
+    return out
+
+
+def dims_beside(main, plan):
+    """R255, P2: a highlighter (the spotlight dim) up while an overlay on the main track is: beside an overlay the
+    mark is a rectangle or an arrow, since the dim would darken the graphic. Reported, not enforced (R149)."""
+    fps = plan["fps"]
+    dims = [m for m in plan.get("marks", {}).get("layers", []) if m.get("kind") == "highlight"]
+    out = []
+    for c in main:
+        ly = c["layer"]
+        hit = [f"{m['step']} ({tc(m['draw0'], fps)} to {tc(m['fade1'], fps)})" for m in dims if _up_together(ly, m)]
+        if hit:
+            out.append(f"- {ly['id']} ({c['t0_tc']} to {c['t1_tc']}) is up with the highlighter of " + "; ".join(hit)
+                       + ": use a rectangle or an arrow there")
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- precheck (R366)
+PRECHECK_STEPS = {"cards": "`cards` would stop (before any card is written)",
+                  "check": "`check` would fail (every version, from its card alone)",
+                  "checks": "Stage 8's overlay checks with the named boxes would find (`pipeline.edit.checks "
+                            "--only=overlays`)",
+                  "voice": "The voice would be cut short (S12, R415: `pipeline.edit.checks --only=voice`; S13's "
+                           "edits on a word's tail are listed below), or pause too long inside a sentence split "
+                           "across two lines (S14, R502), or click, drop out or say words twice (R572: "
+                           "pipeline.edit.r572)",
+                  "boxes": "A box would come after the click or drag on its target, frame a fragment of a named "
+                           "title, tab or chart, or cut its text (R567: pipeline.edit.r567)",
+                  "lint": "The round's lints would stop it (pipeline.edit.round_lints: the oval's anchors in "
+                          "lines.json, R258 and R51's mark order, two camera keys under 0.5 s apart, a zoom shorter "
+                          "than its beat)",
+                  "stage": "The avatar's stage would stop the final (stage.precheck_quick: its checks that need no "
+                           "placement or render, with --avatar; R366)"}
+LEFT_TO_RENDER = ["R140: each card's variant, light or dark, from the frame's brightness (`cards`' EditPass stills)",
+                  "`check`'s render: R80 (each item changes on its word), R179 (7:1 contrast, nothing see-through), "
+                  "R187 (rows and columns lined up), G13 and G15 on the drawn extent, the frame's edge and title-safe, "
+                  "the transparency and the finished exit",
+                  "`check`'s type check (tsc)"]
+
+
+def precheck_findings(run, plan, doc, full, manifest, ex_dir, out, avatar=None, named=True, second_reader=True,
+                      named_reader=None, timings=None):
+    """R366's precheck on a plan held in memory (R625, proposal A1: `precheck` and `tools/video_round.py plan-try`
+    run this one function, so a plan-try runs every check the round's precheck stops on, R584). run: the take's
+    folder (its recording and logs are read, nothing is written there); plan, doc, full: the plan, the steps doc and
+    the overlay manifest as read; manifest: the manifest's path (its exercise's ids aren't another exercise's);
+    ex_dir: the exercise's folder (lines.json, pip_*.json); out: where the named frames are kept; avatar: the avatar
+    steps file, or None; named False: the named boxes skipped (--no-named); named_reader: a stand-in for
+    checks.check_named, called (run, plan, out, second_reader) and returning (findings, named boxes), or raising
+    NotRun("needs <what>") where it can't read them: the check is then listed as not run, never silently skipped;
+    timings: a dict that receives each part's seconds.
+    Returns {"found": [(step, text)] (the stops, each under the PRECHECK_STEPS key that would have stopped on it),
+    "listed": [text], "lints": [...], "fixes": [...], "named": the named boxes, "layers": every timed piece, "seen":
+    the pieces on the picked track and the plan's own, "x6_tracker": the tracker's line or None, "not_run": [text]}."""
+    import time as _time
+    from pipeline.edit import checks as ck
+    run, ex_dir, out = Path(run), Path(ex_dir), Path(out)
+    found, listed, said, not_run = [], [], set(), []      # found: (step, text); said: every line given so far
+    clock = [_time.perf_counter()]
+
+    def lap(name):                                        # the seconds since the last lap, under this part's name
+        now = _time.perf_counter()
+        if timings is not None:
+            timings[name] = round(timings.get(name, 0.0) + now - clock[0], 2)
+        clock[0] = now
+
+    def add(step, text, line=None):
+        found.append((step, text))
+        said.update(ln.strip() for ln in text.splitlines())
+        if line:                                          # the finding as the gate words it, without the keys before it
+            said.add(line)
+
+    other = {i: p for i, p in foreign_ids(manifest).items()   # contract 1; a copy of a manifest kept elsewhere has
+             if p.resolve().parent != ex_dir.resolve()}       # its steps' exercise as its own
+    clash = sorted({o["id"] for o in full["overlays"]} & other.keys())
+    if clash:
+        add("cards", "piece ids another exercise's manifest uses: " +
+            "; ".join(f"{i} ({_rel(other[i])})" for i in clash))
+    layers, meta, track_of, by_id, log = time_cards(plan, doc, full, lambda m: add("cards", m))
+    listed += log.warnings
+    listed += [f"fixed by rule ({f['rule']}): {f['what']}" for f in log.fixes]
+    lap("cards")
+    from pipeline.edit import round_lints as rl
+    lints = rl.precheck_lints(run, plan, doc, ex_dir, layers=layers)   # loop build 1: a stop unless listed,
+    #                                                     its fix named (layers: R569's chapter cards part two moves)
+    lap("lints")
+    from pipeline.edit import named_area as na                # loop build 2: C2 named, K7 named (no render: the
+    lints += na.precheck_lints(run, plan, doc)                # take's own frames, OCR cached per take)
+    lap("named_area")
+    from pipeline.edit import checks_r643 as k4               # job K4 (David's review of 2026-12-03): R643 (a thing
+    lints += k4.precheck_lints(run, plan, doc, out, cards=layers)   # on screen the line names, no mark on it; P1's
+    #                                                         full-screen cards from the round, job Q1) and R650 (a
+    lap("r643")                                               # caption over the panel the step works in) stop;
+    #                                                         R651 (a click's ring cut short), R653 (a gap in a name)
+    #                                                         are listed
+    for f in lints:
+        line = f"{(f['tc'] + ' ') if f['tc'] else ''}{f['rule']}: {f['what']}"
+        (add("lint", line) if f.get("stop", True) else listed.append(line))
+    libs = library()
+    for ly in layers:                                     # `check`, as tools/rebuild/list_keys.py lists its versions
+        if meta[ly["id"]]["layout"] == "piece":
+            keys = [p.name[:-4] for p in sorted(ITEMS.glob(f"{ly['id']}.*.tsx"))] or [f"{ly['id']}.MISSING"]
+        else:
+            keys = [f"{ly['id']}.lib"]
+        for key in keys:
+            lib = libs.get(ly["layout"]) if key.endswith(".lib") else None
+            f = REMOTION / lib["file"] if lib else ITEMS / f"{key}.tsx"
+            for p in lint(f.read_text(encoding="utf-8"), lib=bool(lib)) if f.exists() else [f"no file {f}"]:
+                add("check", f"{key}: {p}")
+        waive = meta[ly["id"]].get("review", {}).get("waive") or {}
+        for m in ck.display_time([ly]) + ck.check_outlines([ly]):   # the same on every version: once a piece
+            line = f"{m['tc']} {m['rule']}: {m['what']}"
+            if m["rule"] in waive:
+                listed.append(f"{m['tc']} {m['rule']} waived ({waive[m['rule']]}): {m['what']}")
+            elif line not in said:
+                add("check", f"{', '.join(keys)}: {line}", line)
+        for m in ck.past_sentence(plan, [ly], others=layers):   # G26 (R492): never leaving mid-sentence; under 1 s
+                                                          # past listed; G25's hand-over to the next piece exempt
+            line = f"{m['tc']} {m['rule']}: {m['what']}"
+            if m["rule"] in waive:
+                listed.append(f"{m['tc']} {m['rule']} waived ({waive[m['rule']]}): {m['what']}")
+            elif m["stop"]:
+                add("check", f"{', '.join(keys)}: {line}", line)
+            else:
+                listed.append(line)
+    lap("versions")
+    named_boxes, x6_tracker = [], None
+    if named:                                             # stage 8: the named boxes, off the recording
+        out.mkdir(parents=True, exist_ok=True)
+        nf, named_boxes, why = named_or_not_run(named_reader or ck.check_named, run, plan, out, second_reader)
+        if why:                                           # R625 (A1): said, never silently skipped
+            not_run.append(why)
+            listed.append(why)
+        from pipeline.edit import checks_designed as cdz  # job Q1 (K9, R643): a value a zoomed line names, read on
+        for stop, line in cdz.k9_precheck(nf, plan, doc, run):   # screen, with no `values` entry stops here, before
+            (add("checks", line, line) if stop else listed.append(line))   # any render; listed on a passed video,
+        #                                                   waived by the step's lint ("K9")
+        from pipeline.edit import m07
+        if m07.on():                                      # R565 (loop build 5b): K7's one 20 px floor stops the
+            for f in nf:                                  # round here, before any render; on a passed video, and
+                if f["check"] in ("named", "mark_frames") and f["rule"].startswith("K7"):   # the aim, listed
+                    line = f"{f['tc']} {f['rule']}: {f['what']}"
+                    (add("checks", line, line) if f["rule"] == "K7" else listed.append(line))
+    plan_own = [o for o in plan.get("overlays") or [] if o.get("plan_overlay")]   # as run_edit: the plan's own too
+    seen = [ly for ly in layers if track_of.get(ly["id"]) == "picked"] + plan_own
+    lap("named_frames")
+    stops, more = overlay_gate(plan, seen, by_id, meta, named_boxes,
+                               ck.check_overlay_building(run, plan, seen) + ck.display_time(plan_own))
+    listed += more
+    for s in stops:
+        if s not in said:
+            add("checks", s)
+    from pipeline.edit import checks_designed_overlays as cdo   # job Q1 (sub_O): T7's hold (R603) and G25's
+    for m in cdo.run(plan, seen, want=("finished_hold", "handover_gap"), by_id=by_id,   # hand-over gap, listed
+                     reviews={i: mt.get("review") or {} for i, mt in meta.items()}):     # (G28 reads the round's
+        listed.append(f"{m['tc'] or '(no time)'} {m['rule']}: {m['what']}")           # stills: run_edit's)
+    lap("overlay_gate")
+    v_stops, v_listed = voice_edge_findings(run, plan)   # S13 (R418), S12 (job Q1, Y1's proposals 2 and 3)
+    for s in v_stops:
+        add("voice", s)
+    listed += v_listed
+    for m in ck.check_voice_cut(run, plan):            # S12 (R415): a line whose played part ends before its
+        add("voice", f"{m['tc']} {m['rule']}: {m['what']}")   # recording does, unless the tail is silence
+    for m in ck.check_mid_sentence(plan):              # S14 (R502): a long silence inside a sentence split across
+        add("voice", f"{m['tc']} {m['rule']}: {m['what']}")   # two lines
+    for m in ck.check_heard_silence(plan):             # S4 (build 4a): heard silence at or over the ceiling, on the
+        add("voice", f"{m['tc']} {m['rule']}: {m['what']}")   # plan's word timing (a step made silent leaves its gap)
+    from pipeline.edit import r572                     # R572 (S15, 2026-11-14): a syllable before a line's first
+    for m in r572.plan_findings(run, plan):            # word (a click), a drop-out inside a sentence, words said
+        line = f"{(m['tc'] + ' ') if m.get('tc') else ''}{m['rule']} {m['check']}: {m['what']}"   # twice: a stop;
+        (add("voice", line) if m.get("stop", True) else listed.append(line))   # a clip with no verdict: listed
+    lap("voice")
+    from pipeline.edit import r567                     # R567 (2026-11-14): a box whole before the click or drag on
+    try:                                               # its target; a box round a named term's visible whole, never
+        boxes = r567.check(run, plan, by_id={s["id"]: s for s in doc["steps"]})   # across its text
+    except Exception as e:                             # not measured: a stop, so the round can't pass unchecked
+        boxes = []
+        add("boxes", f"R567 not run: {type(e).__name__}: {str(e)[-200:]}")
+    for m in boxes:                                    # its stops stop the round; "R567 listed" ones are listed
+        line = f"{(m['tc'] + ' ') if m.get('tc') else ''}{m['rule']} {m['check']}: {m['what']}"
+        (add("boxes", line) if m.get("stop") else listed.append(line))
+    lap("boxes")
+    if avatar:                                         # R366: the avatar stage's checks that need no render
+        import tempfile
+        from pipeline.edit import avatar as av, stage as stg
+        adoc = json.loads(Path(avatar).read_text(encoding="utf-8"))
+        for seq, lid, uw, why in av.stale_carries(adoc):   # R479: the steps file's carry against the line as voiced
+            add("stage", f"{seq}'s carry_into ({lid}, until {uw!r}): {why}; the stage's render would stop on it "
+                         "(R205: set until_word to the word the carry stops before)")
+        chapter = next((ly for ly in sorted(layers, key=lambda x: x.get("t0", 0))
+                        if ly.get("layout") == "chapter_card"), None)
+        ends = [round(c["end"] * plan["fps"]) for c in (plan.get("captions") or {}).get("cues") or []]
+        with tempfile.TemporaryDirectory(prefix="aidv-stage-precheck-") as tmp:
+            got = stg.precheck_quick(run, adoc, plan, chapter, ends, tmp, named=named_boxes,
+                                     cards=[ly for ly in layers if track_of.get(ly["id"]) == "picked"])
+        if got["stop"]:
+            add("stage", got["stop"])
+        listed += [f"R294 (W7, the stage's own review stops on it): {f['what']}" for f in got["still"]]
+        listed += got["notes"]
+        x6_tracker = (got.get("corners") or {}).get("tracker")   # R565 (the switch): the corners' further stops
+    else:                                                # and the tracker's line are in got's notes
+        from pipeline.edit import m07
+        if m07.on() and any(ex_dir.glob("pip_*.json")):  # R565 (loop build 5b): the oval's corner from the
+            from pipeline.edit import pip as pip_                # plan, before any render, without --avatar too
+            cr = pip_.precheck_corners(plan, ex_dir, named_boxes,   # the picked cards too (loop build 5c); the
+                                       cards=[ly for ly in layers if track_of.get(ly["id"]) == "picked"],
+                                       run_dir=run)                 # run: its recording for R625's A3 (listed)
+            for s_ in cr["stops"]:
+                add("stage", s_)
+            listed += cr["listed"]
+            x6_tracker = cr["tracker"]
+            if x6_tracker:
+                listed.append(f"tracker (X6, R565): {x6_tracker}")
+    lap("stage")
+    return {"found": found, "listed": listed, "lints": lints, "fixes": log.fixes, "named": named_boxes,
+            "layers": layers, "seen": seen, "x6_tracker": x6_tracker, "not_run": not_run}
+
+
+class NotRun(Exception):
+    """A check the plan-try can't run from what is on disk (R625, A1): its message says what it needs."""
+
+
+def voice_edge_findings(run, plan, passed=None):
+    """The round's precheck lines for a voice edit on a word (job Q1, Y1's proposals 2 and 3; 21's r9: the run-on trim
+    cut p4.19's "dots" 0.03 s before its end, and the precheck only listed it): (stops, listed).
+    - S13 (R418, checks.check_voice_edges): the plan's own edit (a trim, a beat's split, a butt) in a word's decay
+      stops when louder than checks.EDGE_STOP_DB (-30 dB, R680 (3)), and is listed at or under it; a clip's own end
+      (the voicing build's trims, one finding for them all) stays listed, as before.
+    - S12, S13 (checks.check_run_on, on the plan's word timing): a last word cut, or a next line whose clip starts on
+      it, stops.
+    On a passed video (checks.passed_video) each stop is listed instead, "<rule> listed"."""
+    from pipeline.edit import checks as ck
+    passed = ck.passed_video(plan) if passed is None else passed
+    stops, listed = [], []
+    as_listed = lambda m, line: line.replace(f" {m['rule']}:", f" {m['rule']} listed:", 1)
+    for m in ck.check_voice_edges(run, plan):
+        line = f"{m['tc']} {m['rule']}: {m['what']}"
+        if m.get("edit") == "plan" and not m["rule"].endswith(" listed"):   # R680 (3): at or under
+            (listed.append(as_listed(m, line)) if passed else stops.append(line))   # checks.EDGE_STOP_DB, listed
+        else:
+            listed.append(line)
+    for m in ck.check_run_on(plan):
+        line = f"{m['tc']} {m['rule']}: {m['what']}"
+        (listed.append(as_listed(m, line)) if passed else stops.append(line))
+    return stops, listed
+
+
+def named_or_not_run(reader, run, plan, out, second_reader=True):
+    """The named frames' (findings, named boxes, None) from reader (checks.check_named, or a plan-try's stand-in), or
+    ([], [], the line that says the check wasn't run and what it needs) when the reader raises NotRun (R625, A1: a
+    check the plan-try can't run is listed as not run, never silently skipped)."""
+    try:
+        nf, boxes = reader(run, plan, out, second_reader=second_reader)
+        return nf, boxes, None
+    except NotRun as e:
+        return [], [], ("K7 and K9 on the named frames (checks.check_named: a named term or a mark's text under "
+                        f"20 px, R565) not run in plan-try: {e}; G13 is judged without the named boxes and the "
+                        "oval's corners without them")
+
+
+def precheck_report(got, plan, where, named=True):
+    """overlay_precheck.md's lines for precheck_findings' result. where: the sentence naming the plan, the manifest
+    and the steps it was run on."""
+    found, listed = got["found"], got["listed"]
+    L = [f"# Overlay precheck: {plan['run_id']}", "",
+         f"{where}; {len(got['layers'])} pieces timed, {len(got['seen'])} on the picked track; "
+         + (f"{len(got['named'])} named boxes off the recording." if named else "named boxes skipped (--no-named).")
+         + " Times are timecodes on the full sequence.", ""]
+    for k, head in PRECHECK_STEPS.items():
+        fs = [t for s, t in found if s == k]
+        L += [f"## {head} ({len(fs)})", ""] + ([f"- {t}" for t in fs] or ["- none"]) + [""]
+    L += ["## Listed, not stopping", ""] + ([f"- {w}" for w in dict.fromkeys(listed)] or ["- none"]) + [""]
+    L += ["## Left to the round (needs the overlay drawn)", ""] + [f"- {x}" for x in LEFT_TO_RENDER] + [""]
+    return L
+
+
+def cmd_precheck(a):
+    """R366: the overlay round's checks that need no render, run straight after the plan, before the layers exist:
+    what `cards` stops on (time_cards, every stop collected, not only the first); what `check` fails on from a card
+    alone (R185's display time, T6, the lint of each version's file); and stage 8's overlay checks with the named
+    boxes (pipeline.edit.checks --only=overlays: G13 against the terms a line names where the recording shows them,
+    G15, T6, K9, R300), read off the recording through the camera, not a render, and sorted as the gate sorts (a
+    waived finding, or a G13 or G15 on a piece whose area is a guess, is listed). A line one step already gave isn't
+    repeated. What needs the overlay drawn stays with the round (LEFT_TO_RENDER). Writes <out>/overlay_precheck.md
+    and .json (out: the plan's checks/ by default, where the line check keeps the same named frames); exits 1 on any
+    stop, each under the step that would have stopped on it. The checks themselves are precheck_findings' (R625, A1:
+    `tools/video_round.py plan-try` runs the same function on its plan in memory)."""
+    from pipeline.edit import round_lints as rl
+    run = Path(a.run).resolve()
+    pp = Path(a.plan).resolve() if a.plan else run / "edit_plan.json"
+    manifest = Path(a.manifest).resolve()
+    steps = Path(a.steps).resolve() if a.steps else manifest.parent / "steps_full.json"   # as init
+    out = Path(a.out).resolve() if a.out else pp.parent / "checks"
+    plan = json.loads(pp.read_text(encoding="utf-8"))
+    doc = json.loads(steps.read_text(encoding="utf-8"))
+    full = json.loads(manifest.read_text(encoding="utf-8"))
+    got = precheck_findings(run, plan, doc, full, manifest, steps.parent, out, avatar=a.avatar, named=not a.no_named,
+                            second_reader=not a.no_second_reader)
+    found, listed = got["found"], got["listed"]
+    L = precheck_report(got, plan, f"R366, straight after the plan: `{_rel(pp)}` with `{_rel(manifest)}` and "
+                                   f"`{_rel(steps)}`", named=not a.no_named)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "overlay_precheck.md").write_text("\n".join(L), encoding="utf-8")
+    write_json(out / "overlay_precheck.json", {"plan": _rel(pp), "manifest": _rel(manifest), "steps": _rel(steps),
+                                               "stops": [{"step": s, "text": t} for s, t in found],
+                                               "listed": list(dict.fromkeys(listed)),
+                                               "named_boxes": len(got["named"]), "lints": got["lints"],
+                                               "fixes": got["fixes"], "x6_tracker": got["x6_tracker"]})
+    for s, t in found:
+        print(f"STOP ({PRECHECK_STEPS[s].split(' would')[0]}): {t}")
+    print(f"{len(found)} stop(s), {len(dict.fromkeys(listed))} listed"   # loop build 5e: each listed kind counted
+          + (f" ({rl.listed_kinds(listed)})" if listed else "") + f"; report -> {out / 'overlay_precheck.md'}")
+    return 1 if found else 0
+
+
 # ------------------------------------------------------------------------------------------------------ check
-LIB_IMPORTS = re.compile(r"^(react|remotion|@remotion/(paths|shapes|layout-utils|transitions)|\.\./camera|\.\./track|"
+LIB_IMPORTS =re.compile(r"^(react|remotion|@remotion/(paths|shapes|layout-utils|transitions)|\.\./camera|\.\./track|"
                          r"\./(kit|pieces|pinned|geo|tokens\.json|vendor/.+|data/.+))$")
 
 
@@ -452,6 +914,17 @@ def library():
 
 
 MIN_PX = json.loads((REMOTION / "src" / "overlays" / "tokens.json").read_text(encoding="utf-8"))["type"]["minPx"]
+DIM_ALPHA = round(255 * json.loads((REMOTION / "src" / "overlays" / "tokens.json").read_text(encoding="utf-8"))["color"]
+                  ["dimOpacity"])                     # R368: a card's full-frame dim, at its full strength
+
+
+def undim(im):
+    """R368: a dimmed card's still with its dim taken out of the alpha (at full strength, as at mid-hold): what the
+    card itself draws, for the measures that read solid or visible pixels (Fable's R108 review: the shadow over the
+    dim crossed 128, and the dim alone counted as visible)."""
+    out = im.copy()
+    out.putalpha(im.getchannel("A").point(lambda v: max(0, round((v - DIM_ALPHA) * 255 / (255 - DIM_ALPHA)))))
+    return out
 COLOUR_WORDS = r"white|black|red|green|blue|gray|grey|orange|yellow|purple|pink|brown|navy|teal|gold|silver|cyan|magenta"
 LINT_MORE = [  # holes Fable's harness review found (R108)
     (r"""['"`]#['"`]\s*\+|\+\s*['"`]#""", "a hex colour built by concatenation: colours from look(o.variant) or ACCENT"),
@@ -535,7 +1008,9 @@ def sync_public(cards):
             names.append(vid["main"])
         for name in names:
             src = next((d / name for d in (ART, VIDEO_LIB) if (d / name).exists()), None)
-            if src and not (PUBLIC / name).exists():
+            # a re-made picture under the same name is copied again: copying only a missing name rendered round 1's
+            # goal and hint cards in N24's round 2 (2026-11-27), the new box fitted around the old picture
+            if src and (not (PUBLIC / name).exists() or sha256_of(src) != sha256_of(PUBLIC / name)):
                 shutil.copy2(src, writable(PUBLIC / name))
 
 
@@ -544,8 +1019,11 @@ def run_render(entry, jobs, plan):
     write_json(jp, {"common": {"fps": plan["fps"], "width": plan["width"], "height": plan["height"],
                                "durationInFrames": plan["durationInFrames"], "camera": plan.get("camera")},
                     "jobs": jobs})
-    r = subprocess.run(["node", "review/render.mjs", str(entry.relative_to(REMOTION)).replace("\\", "/"), str(jp),
-                        str(PUBLIC)], cwd=REMOTION, capture_output=True, text=True)
+    from pipeline.edit import render_tmp                 # R625: the renderer's temp folders removed here (04-C)
+    with render_tmp.own("review") as tmp:
+        r = subprocess.run(["node", "review/render.mjs", str(entry.relative_to(REMOTION)).replace("\\", "/"),
+                            str(jp), str(PUBLIC)], cwd=REMOTION, capture_output=True, text=True,
+                           env=render_tmp.env(tmp))
     res = {}
     for ln in (r.stdout or "").splitlines():
         try:
@@ -618,11 +1096,13 @@ def cmd_check(a):
                 rep["stills"].append({"name": name, "tc": tc(t, fps), "file": str(p)})
             full = ly.get("full_frame") or ly.get("layout") == "chapter_card"
             visible = lambda im: sum(im.getchannel("A").histogram()[9:])          # pixels with alpha above 8
+            see = DIM_ALPHA + 9 if ly.get("dim") else 1   # R368: a card's dim is the screen, seen through
+            hold = undim(raw["hold"]) if ly.get("dim") else raw["hold"]   # the card itself at mid-hold
             for name, im in raw.items():
-                clear = im.getchannel("A").histogram()[0] / (im.width * im.height)
+                clear = sum(im.getchannel("A").histogram()[:see]) / (im.width * im.height)
                 if not full and clear < 0.25 and name not in ("out",):
                     rep["problems"].append(f"{name}: only {clear:.0%} of the frame is transparent (not an overlay?)")
-            if visible(raw["hold"]) < 200:
+            if visible(hold) < 200:
                 rep["problems"].append("nothing is visible at mid-hold")
             if visible(raw["out"]) > 2000:
                 rep["problems"].append(f"still visible at its last frame {tc(ly['t1'], fps)}: the exit isn't finished")
@@ -637,8 +1117,9 @@ def cmd_check(a):
                     rep["warnings"].append(f"item {it.get('key', i)!r}: barely visible 0.1 s after its word "
                                            f"{tc(it['at'], fps)}; clear by 0.35 s (a slow draw-on?)")
             # R179, R187, R185: the measured checks (pipeline.edit.checks) on the stills at each item's word and
-            # mid-hold: text at 7:1 with nothing see-through behind it, rows and columns lined up, the last part up
-            # long enough. A false alarm is waived in the manifest's review block ("waive": {"R187": "why"}).
+            # mid-hold: text at 7:1 with nothing see-through behind it, rows and columns lined up, no last line of one
+            # or two words under a full one (R451, G31), the last part up long enough. A false alarm is waived in the
+            # manifest's review block ("waive": {"R187": "why"}).
             from pipeline.edit import checks as ck
             waive = card["review"].get("waive") or {}
             look = [(n, t) for n, t in times if n.endswith("_set") or n == "hold"]
@@ -648,7 +1129,16 @@ def cmd_check(a):
                 comp, alpha = out / f"{n}.png", out / f"raw_{n}.png"
                 measured += ck.text_contrast(comp, alpha, t, words=ocrd[str(comp)])
                 measured += ck.alignment(comp, alpha, t, words=ocrd[str(comp)])
+                measured += ck.balanced_wrap(comp, alpha, t, words=ocrd[str(comp)])   # R451, G31
             measured += ck.display_time([ly])
+            # R267 round 2: T6, a choice panel's outline released; G13 and G15 on what the version draws (its solid
+            # pixels at mid-hold, not the card's box or edge band): clear of click targets, marks and what a line is
+            # about, and of every caption's own box as the plan placed it (not the old fixed band from y 870)
+            measured += ck.check_outlines([ly])
+            bbox = hold.getchannel("A").point(lambda v: 255 if v > 128 else 0).getbbox()   # solid, not shadow
+            areas = {ly["id"]: bbox} if bbox and not full else None
+            measured += ck.check_overlay_cover(plan, [ly], areas=areas)
+            measured += ck.overlay_captions(plan, [ly], areas=areas)
             seen_m = set()
             for m in measured:                            # one line per word or row, at its first still
                 k = (m["rule"], m["what"])
@@ -661,12 +1151,15 @@ def cmd_check(a):
                 else:
                     rep["problems"].append(line)
             rep["measured"] = measured
-            bbox = raw["hold"].getchannel("A").point(lambda v: 255 if v > 128 else 0).getbbox()   # solid, not shadow
             if bbox and not full:
-                if bbox[3] > 870 and not ly.get("over_captions"):
-                    rep["warnings"].append(f"reaches y {bbox[3]} at mid-hold, into the captions' band (below 870)")
-                if bbox[0] < 90 or bbox[2] > plan["width"] - 90 or bbox[1] < 50:      # title-safe 96/54, 6 px slack
-                    rep["warnings"].append(f"outside title-safe at mid-hold: {bbox}")
+                # G15: inside title-safe, a failure, not a warning (S3's storm chip ran off the frame and passed);
+                # touching the frame's edge (text cut off) is never waived, the rest may be in review.waive "G15"
+                if bbox[0] <= 0 or bbox[1] <= 0 or bbox[2] >= plan["width"] or bbox[3] >= plan["height"]:
+                    rep["problems"].append(f"G15: touches the frame's edge at mid-hold (cut off): {bbox}")
+                elif bbox[0] < 90 or bbox[2] > plan["width"] - 90 or bbox[1] < 50:    # title-safe 96/54, 6 px slack
+                    line = f"G15: outside title-safe at mid-hold: {bbox}"
+                    (rep["warnings"].append(f"waived ({waive['G15']}): {line}") if "G15" in waive
+                     else rep["problems"].append(line))
             from PIL import ImageFont
             font = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
             sheet = Image.new("RGB", (960 * 2, 540 * ((len(times) + 1) // 2)), (20, 20, 20))
@@ -726,16 +1219,21 @@ def cmd_render(a):
         files = {json.loads(p.read_text(encoding="utf-8"))["key"]: json.loads(p.read_text(encoding="utf-8"))["file"]
                  for p in (REVIEW / "checks").glob("*.json")}
         ok = passing()
-        keys = [k for k in ok if pid_of(k) in cards and (a.all or not done.get(k, {}).get("ok")
-                or done[k].get("sha256") != sha256_of(files[k])
-                or done[k].get("layer") != layer_hash(cards[pid_of(k)]["layer"]))]   # an item's time counts too
-        print(f"{len(keys)} version(s) to render ({len(ok) - len(keys)} already rendered from the same file)")
         stale = sorted(r["key"] for r in (json.loads(p.read_text(encoding="utf-8"))
                                           for p in (REVIEW / "checks").glob("*.json"))
                        if r.get("status") == "pass" and r["piece"] in cards and r["key"] not in ok
                        and r.get("sha256") == sha256_of(Path(r["file"])))
         if stale:               # passed, same file, but its card was re-timed since (Fable's R108 review, item 1)
             print(f"check again first (the card changed since the check): {' '.join(stale)}")
+        left_out = sorted(p for p in cards if not any(pid_of(k) == p for k in ok))
+        if left_out:            # the round would build without them, saying only "N of N clips rendered" (2026-10-30)
+            raise SystemExit(f"{' '.join(left_out)}: no version has a current passing check, so the round would be built "
+                             "without them: check again any listed above, fix the rest (checks/<key>.json), or take a "
+                             "piece out of the manifest; render --keys renders named versions regardless")
+        keys = [k for k in ok if pid_of(k) in cards and (a.all or not done.get(k, {}).get("ok")
+                or done[k].get("sha256") != sha256_of(files[k])
+                or done[k].get("layer") != layer_hash(cards[pid_of(k)]["layer"]))]   # an item's time counts too
+        print(f"{len(keys)} version(s) to render ({len(ok) - len(keys)} already rendered from the same file)")
     sync_public(list(cards.values()))
     items = [k for k in keys if not k.endswith(".lib")]
     index_p = WORK / "clip_index.json"   # clip name -> version key; kept with the blind key, not beside the project
@@ -1099,7 +1597,7 @@ def cmd_init(a):
     import time
     src = Path(a.source_round).resolve()
     if not (src / "edit_plan.json").exists() or not [p for p in src.glob("*_full.xml") if p.name != "captions_full.xml"]:
-        raise SystemExit(f"{src}: not a Premiere round's export (edit_plan.json and <run>_full.xml)")
+        raise SystemExit(f"{src}: not a layers round's export (edit_plan.json and <run>_full.xml)")
     if not (src / "caption_titles.json").exists():
         print(f"warning: {src} has no caption_titles.json; xml copies it into the review folder")
     run = src.parent
@@ -1224,12 +1722,21 @@ def main(argv=None):
     common.add_argument("--review", default=argparse.SUPPRESS, help=rv)
     sp = ap.add_subparsers(dest="cmd", required=True)
     i = sp.add_parser("init", help="a new exercise's review round: round.json")
-    i.add_argument("source_round", help="runs/<run_id>/premiere_rN, the round the review sits on")
+    i.add_argument("source_round", help="runs/<run_id>/layers_rN (an older run's premiere_rN too), the round the review sits on")
     i.add_argument("manifest", help="exercises/<ex>/overlays_review.json")
     i.add_argument("--out", required=True, help="the review folder, in the run (overlays_review_r1) or absolute")
     i.add_argument("--work", required=True, help="research/overlay_build/<prefix>: blind key, picks, builders' files")
     i.add_argument("--steps", help="default: steps_full.json beside the manifest")
     i.add_argument("--art", help="default: research/overlay_ideas/<the work folder's name>/art")
+    pc = sp.add_parser("precheck", help="R366: the overlay checks that need no render, straight after the plan")
+    pc.add_argument("run", help="runs/<run_id>: its plan, recording and run log")
+    pc.add_argument("manifest", help="exercises/<ex>/overlays_review.json")
+    pc.add_argument("--plan", help="default: the run's edit_plan.json")
+    pc.add_argument("--steps", help="default: steps_full.json beside the manifest")
+    pc.add_argument("--out", help="the report's folder; default: the plan's checks/ (the line check's named frames)")
+    pc.add_argument("--no-named", action="store_true", help="no named boxes (no OCR): G13 against named terms skipped")
+    pc.add_argument("--no-second-reader", action="store_true", help="the named boxes from Windows OCR alone (R227)")
+    pc.add_argument("--avatar", help="exercises/<ex>/avatar_*.json: the avatar stage's checks too (R366)")
     sp.add_parser("cards", parents=[common])
     c = sp.add_parser("check", parents=[common])
     c.add_argument("key")
@@ -1244,6 +1751,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "init":
         return cmd_init(a)
+    if a.cmd == "precheck":                               # no round yet: it runs before the layers
+        return cmd_precheck(a)
     configure(a.review)
     return {"cards": cmd_cards, "check": cmd_check, "render": cmd_render, "judge-input": cmd_judge_input,
             "xml": cmd_xml, "build": cmd_build}[a.cmd](a)

@@ -271,11 +271,13 @@ function aidvFinalSequence(job) {
     p.importFiles([job.xml], true, p.rootItem, false);
     var fin = aidvFindSequence(job.sequence);
     if (!fin || p.sequences.numSequences <= before) { throw new Error("the import brought no sequence " + job.sequence); }
-    var item = src.projectItem, at = new Time(), outp = new Time();
+    var item = src.projectItem, at = new Time();
     at.ticks = String(Math.round(job.nest_at_frame * tpf));
-    outp.ticks = String(Math.round((job.nest_frames - job.nest_tail_frames) * tpf));
     item.setInPoint(0, 4);                     // from its first frame, whatever in point it was left with
-    item.setOutPoint(outp.seconds, 4);
+    // a quarter frame in, as aidvStageReview (a frame's seconds can fall a tick short and Premiere floors); to the
+    // item's end, no out point (Fable, R108 review of the layers, L5)
+    if (job.nest_tail_frames > 0) { item.setOutPoint((job.nest_frames - job.nest_tail_frames + 0.25) / job.fps, 4); }
+    else { item.clearOutPoint(); }
     fin.videoTracks[0].overwriteClip(item, at);
     item.clearInPoint();
     item.clearOutPoint();
@@ -355,7 +357,8 @@ function aidvClipMotion(seq, spec, fps) {
 
 // The avatar stage's review project (pipeline/edit/stage.py; R205 to R209): in a copy of the approved review project,
 // each of the XML's short sequences gets a stretch of the approved sequence nested on V1: the job's source in and out
-// frames, overwritten at its frame (the stage clip on V2 sits above it). Then each sequence's markers and the bins.
+// frames, overwritten at its frame (the stage above it: one clip on V2, or the final's layers, each on its own track;
+// the overwrite must leave every track above V1 as it was). Then each sequence's markers and the bins.
 // Only into an empty Premiere (R104); it saves and closes the project it opened, and on a failure closes it unsaved.
 function aidvStageReview(job) {
   if (app.projects.numProjects > 0) {
@@ -376,18 +379,24 @@ function aidvStageReview(job) {
     for (k = 0; k < job.sequences.length; k++) {
       var s = job.sequences[k], seq = aidvFindSequence(s.name);
       if (!seq) { r.problems.push("no sequence " + s.name); continue; }
-      var at = new Time(), tin = new Time(), tout = new Time();
+      var at = new Time();
       at.ticks = String(Math.round(s.at_frame * tpf));
-      tin.ticks = String(Math.round(s.in_frame * tpf));
-      tout.ticks = String(Math.round(s.out_frame * tpf));
       if (seq.videoTracks.numTracks < 3 || seq.videoTracks[0].clips.numItems > (s.v1_clips || 0)) {
         throw new Error(s.name + ": its V1 isn't the empty track the XML left for the approved sequence");
       }
-      var v2n = seq.videoTracks[1].clips.numItems;
-      item.setInPoint(tin.seconds, 4);
-      item.setOutPoint(tout.seconds, 4);
+      var above = [];                                   // every track above V1 (the stage, its layers, the box, ...)
+      for (i = 1; i < seq.videoTracks.numTracks; i++) { above.push(seq.videoTracks[i].clips.numItems); }
+      // a quarter frame in: Premiere takes the seconds down to a tick and the tick down to a frame, and a frame's
+      // seconds in floating point can fall short of its tick (S3's final_r3: out at 16243 / 30 s placed 16242 frames);
+      // to the item's end, no out point at all (never one past its end: Fable, R108 review of the layers, M1)
+      item.setInPoint((s.in_frame + 0.25) / job.fps, 4);
+      if (s.out_frame >= n) { item.clearOutPoint(); } else { item.setOutPoint((s.out_frame + 0.25) / job.fps, 4); }
       seq.videoTracks[0].overwriteClip(item, at);
-      if (seq.videoTracks[1].clips.numItems !== v2n) { r.problems.push(s.name + ": the overwrite changed V2, the stage"); }
+      for (i = 1; i < seq.videoTracks.numTracks; i++) {
+        if (seq.videoTracks[i].clips.numItems !== above[i - 1]) {
+          r.problems.push(s.name + ": the overwrite changed V" + (i + 1) + " (" + seq.videoTracks[i].name + ")");
+        }
+      }
       item.clearInPoint();
       item.clearOutPoint();
       var c = null, a = null, ci;

@@ -191,6 +191,56 @@
       "default": "workshop",
       "description": "R113: the Edge profile the take records in (pipeline.config.BROWSERS); the workshop's by default"
     },
+    "desktop": {
+      "type": "object",
+      "description": "R466: a desktop app's take (Tableau Desktop) in place of a browser's: pipeline.desktop.take drives it through Windows UI Automation and the real mouse (R467), at the app's own scale (R468). Locators are uia=key:value;... (aid: the automation id's end, name, name~ (contains), type: the control type, cls: the class); the tab is \"tableau\"",
+      "required": ["app", "workbook"],
+      "properties": {
+        "app": {"enum": ["tableau"]},
+        "scale": {"type": "number", "default": 1.25, "description": "R468: QT_SCALE_FACTOR for the app's own process"},
+        "workbook": {
+          "type": "object",
+          "description": "The take's start state, built fresh into the run folder: the solution workbook with the sheet emptied (its table copied from an empty sheet), sheets dropped, the sheet in front",
+          "required": ["solution", "sheet"],
+          "properties": {
+            "solution": {"type": "string", "description": "A .twbx, from the course folder (read-only; copied)"},
+            "sheet": {"type": "string"},
+            "check_against": {"type": "string", "description": "The workbook the end check compares the saved sheet with, when the start is built from another (01-A: built from the Starter, checked against the Solution)"},
+            "start_from": {"type": "object", "additionalProperties": false, "description": "G1 (Journey 2, a chained exercise): the start continues an earlier exercise's. take: the earlier video (its exercise name, whose video.json `work` folder holds TAKE_PASSED; or a TAKE_PASSED file or folder; or a workbook path): when found and holding every piece in carry, the start is that saved take workbook itself, dressed. Otherwise the start is `solution` (the Starter) with carry's pieces copied from else (\"solution\": the course Solution beside the Starter, the default; or a workbook path). take.workbook_for writes workbook/start_from.json saying which", "properties": {"take": {"type": "string"}, "else": {"type": "string"}, "carry": {"type": "object", "additionalProperties": false, "properties": {"parameters": {"type": "array", "items": {"type": "string"}, "description": "parameter captions"}, "datasources": {"type": "array", "items": {"type": "string"}, "description": "data source captions (or names, when they have none)"}, "sheets": {"type": "array", "items": {"type": "string"}, "description": "worksheets, with their windows (in place of the base's of that name)"}, "keep_calcs": {"type": "array", "items": {"type": "string"}, "description": "captions of a carried data source's calcs to carry though no carried sheet uses them (the rest are left behind: a Solution's data source holds the later videos' calcs, R561)"}}}}},
+            "name": {"type": "string", "description": "The start workbook's file name, which Tableau's title bar shows (the student's Starter's)"},
+            "empty_like": {"type": "string", "description": "An empty sheet whose table the sheet takes"},
+            "drop": {"type": "array", "items": {"type": "string"}, "description": "Sheets and dashboards left out (not in the student's workbook yet)"},
+            "worksheet_font": {"type": "object", "required": ["size"], "additionalProperties": false,
+                               "properties": {"size": {"type": "number"}, "bold": {"type": "boolean"}},
+                               "description": "R469: the sheet's text (axis labels, headers, field labels) at this size, bold or not (house: 12, bold)"},
+            "style_sheets": {"type": "array", "items": {"type": "string"}, "description": "R469: the worksheets the font goes on when the exercise's sheet is a dashboard (the sheets it will show)"},
+            "plain_fields": {"type": "array", "items": {"type": "string"}, "description": "Fields (captions) whose geographic role the start clears: the exercise gives it (01-C)"},
+            "empty_dashboard": {"type": "boolean", "description": "The exercise's sheet is a dashboard, emptied of its zones (01-D)"},
+            "keep_fit": {"type": "boolean", "description": "The start keeps the sheet's saved Fit (05-B: its start is exercise A's fitted end); default off: Fit back to Standard"},
+            "plain_titles": {"type": "boolean", "description": "R472: every worksheet's title cut to the sheet's name (the course's instructions after it removed). House: off: R475 keeps the course's titles (it withdrew R472)"},
+            "compare": {"type": "array", "uniqueItems": true, "items": {"enum": ["encodings", "color", "labels", "computed_sorts", "filters", "bins", "annotations", "axis_titles", "zones", "zone_format", "title", "actions", "global_filters", "points", "navigator", "selections", "parameters", "cards", "calcs", "table_calcs", "reference_lines", "axes", "marks", "number_formats", "datasources", "measure_values", "datamodel", "blend", "connections", "background_images", "map", "formats", "sheet_title", "lines", "mark_format", "sets", "aliases", "tooltip", "hidden_sheets"]},
+                        "description": "G1 (module 06): the end check's extra keys for a worksheet (pipeline.desktop.tableau.EXTRA): the Marks card's fields, the colour's settings, mark labels, toolbar sorts, filters, bin fields, annotations, axis titles (D1); for a dashboard (DASH_EXTRA, D1, module 07): zones, zone_format, title, actions, global_filters; for a story (STORY_KEYS): points, navigator, annotations, selections (none named: all four). Compared only when named, so earlier end checks are as they were. G2 (Journey 2): parameters, cards, calcs, table_calcs, reference_lines, axes, marks, number_formats; datasources named: the sheet's own data sources with their connection, compared as they are, in place of the workbook's captions (pipeline.desktop.tableau._j2_state). S3 (Journey 2, module 03): measure_values: the Measure Values card's measures in the card's order, a calc by its caption (with it, filters leaves the Measure Names entry out). G04 (Journey 2, module 04; pipeline.desktop.tableau.EXTRA_04, never part of EXTRA): datamodel: each of the sheet's data sources' model (a wildcard union's patterns, a join's type and clauses, the logical tables and their relationships' field pairs; no ids, no directories); blend: the sheet's primary and secondary data sources, each one's fields in the view, the custom blend links and the links switched on or off by hand. G05 (Journey 2, module 05; pipeline.desktop.tableau.EXTRA_05, never part of EXTRA or EXTRA_04): connections: each of the sheet's data sources' live connections by file name, with a text file's Data Interpreter; background_images: each data source's background images (the file's name, the X and Y fields, the bounds, the washout with 40 to 60 per cent as one value); map: the sheet's map formats (Background Layers' washout); formats: the number formats set on the sheet's cells, by field; sheet_title: the worksheet's title text; lines: Format > Lines' zero lines, grid lines and axis rulers; mark_format: the mark border on or off and the label alignment. G06 (Journey 2, module 06; pipeline.desktop.tableau.EXTRA_06 and DASH_EXTRA_06, never part of the earlier tuples): sets: the workbook's sets (name, field, a members, condition or top set; never the members, which the take's last hover or click decides; workbook-wide, so every sheet reads the same); aliases: the aliases on the fields the sheet uses (member to alias, a space kept as a space); tooltip: the sheet's customized tooltip text, a Sheet tag with its name, size and filter (each pane's when the sheet has several); hidden_sheets: the worksheets hidden from the tabs (workbook-wide; on a worksheet or a dashboard). G06 also widens two dashboard keys (R108 N1): actions lists parameter and set actions beside filter actions, and zones reads a navigation button as nav (its target sheet, style, image, tooltip); only module 06's workbooks hold either, so no earlier end check's result changes (research/tj2_06/G06/regress_06.py)"},
+            "checks": {"type": "array", "minItems": 1, "description": "D1 (module 07): the end check compares each of these sheets, all passing, in place of `sheet` alone: a take that ends on a dashboard and a worksheet (07-A: the dashboard and Area's axis title), or on a dashboard that isn't the one in front at the start (07-B: B's dashboard, made on camera from A's)",
+                       "items": {"type": "object", "required": ["sheet"], "additionalProperties": false,
+                                 "properties": {"sheet": {"type": "string"},
+                                                "compare": {"type": "array", "uniqueItems": true, "items": {"enum": ["encodings", "color", "labels", "computed_sorts", "filters", "bins", "annotations", "axis_titles", "zones", "zone_format", "title", "actions", "global_filters", "points", "navigator", "selections", "parameters", "cards", "calcs", "table_calcs", "reference_lines", "axes", "marks", "number_formats", "datasources", "measure_values", "datamodel", "blend", "connections", "background_images", "map", "formats", "sheet_title", "lines", "mark_format", "sets", "aliases", "tooltip", "hidden_sheets"]}},
+                                                "filter_domains": {"type": "object"},
+                                                "selection_by": {"$ref": "#/$defs/selection_by"},
+                                                "annotation_by": {"$ref": "#/$defs/annotation_by"}}}},
+            "selection_by": {"$ref": "#/$defs/selection_by"},
+            "annotation_by": {"$ref": "#/$defs/annotation_by"},
+            "filter_domains": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": ["string", "integer"]}},
+                               "description": "G1: {field as the sheet names it, e.g. [none:Dep Delay (bin):ok]: its members in the data}: each filter compared as the members it keeps, so an Exclude and an inclusive list of the same bins pass (06-E)"},
+            "hide_cards": {"type": "array", "items": {"enum": ["caption", "title", "pages", "filters", "marks", "columns", "rows"]},
+                           "description": "R470: cards taken out of the sheet's window (house: the caption, the course's written instructions)"}
+          },
+          "additionalProperties": false
+        },
+        "ready": {"type": "string", "description": "A locator that shows once the workbook is open"},
+        "fresh": {"type": "boolean", "default": false, "description": "R624: this exercise's take and rehearsals always launch Tableau fresh (the pipeline's open Tableau is closed first), never reuse it. For an exercise that shows File > Open, Save As or Connect > To a File > More... on camera: reusing opens the start workbook through Tableau's own Open dialog, which moves the folder those dialogs open in (HKCU Software/Tableau/Tableau <version>/FileDialog, value Workbook). No effect with one-Tableau off (every take launches then)"}
+      },
+      "additionalProperties": false
+    },
     "run_prefix": {
       "type": "string",
       "pattern": "^[a-z0-9]+$",
@@ -216,6 +266,11 @@
     }
   },
   "$defs": {
+    "annotation_by": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"},
+                      "description": "Fable S, 5 (07-C): a story's annotations compared with each mark cut to these fields (the month the note marks, e.g. tqr:FlightMonth:qk), so a note on any band at that month passes"},
+    "selection_by": {"type": "object", "required": ["field"], "additionalProperties": false,
+                     "description": "D1 (07-C): a story's selections compared by one field's values (the region of each selected state), `slack` marks short or over still passing (the Solution selects 17 of East's 18 states)",
+                     "properties": {"field": {"type": "string"}, "slack": {"type": "integer", "minimum": 0}}},
     "step": {
       "type": "object",
       "required": [
@@ -327,6 +382,14 @@
               "minimum": 1,
               "maximum": 3
             },
+            "read": {
+              "type": "boolean",
+              "description": "R336, K11: this step's text is what the viewer must read: its shot keeps its zoom (pans, never eases out) and is framed on its own, even inside a dialog framed whole"
+            },
+            "named_beat": {
+              "type": "boolean",
+              "description": "false: the camera makes no closer beat for a term this step's line names, clicks or reads (R565's named beats, pipeline.edit.zoom.named_beats): the step's own shot (zoom.on, its whole) frames it, so two steps on one control share one framing (07-A round 8, David 2026-11-16). K7 isn't waived: the term is still measured in that shot (verify_named, the named check)"
+            },
             "region_css": {
               "$ref": "#/$defs/box"
             },
@@ -344,6 +407,12 @@
                 "apart": {
                   "type": "boolean",
                   "description": "Framed on its own, even inside a dialog framed whole (the beat isn't joined to the whole's box)"
+                },
+                "level": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "R336: this shot's zoom, where only it is close and the step's other beats stay at rest"
                 }
               }
             }
@@ -420,7 +489,8 @@
                 "github",
                 "ide",
                 "dashboard",
-                "quicksight"
+                "quicksight",
+                "tableau"
               ]
             },
             "locator": {
@@ -592,6 +662,19 @@
                 "result"
               ],
               "description": "A target other than appears: shown from the step's result (what its action brings up, R157), not from its line's start (the default)"
+            },
+            "at_word": {
+              "type": "string",
+              "description": "A target other than appears: shown from this word of the step's line (its first match, or its occurrence), not from the line's start: the camera stays on the shot before until then (04-A round 2, David 2026-11-09: in on the pill through 'Continuous means unbroken', out for the axis box)"
+            },
+            "occurrence": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "last": {
+              "type": "boolean",
+              "description": "R610 (David, 2026-11-16): this whole is the body's last camera move, the one zoom out to the whole finished view: once the camera frames it, no later beat moves the camera (a pointer parked after the last line, a rest), pipeline.edit.camera.last_move. Absent: the plan is unchanged"
             }
           }
         },
@@ -629,14 +712,469 @@
             }
           }
         },
+        "speed_up": {
+          "type": "array",
+          "description": "R350: footage played faster, with no speed label, where an unvoiced action outruns R25's 2 s ceiling (or slower, speed under 1: a drag the viewer must follow, DAVID_NOTES 2026-11-07 section 5). Each span runs from one of the step's logged times to another, plus offsets; one starting before a voiced step's action, or overlapping another, is refused (pipeline.edit.plan.speed_up_spans)",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "speed"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/logged_time"
+              },
+              "from_s": {
+                "type": "number",
+                "default": 0,
+                "description": "Seconds added to from's time (negative: earlier)"
+              },
+              "to": {
+                "$ref": "#/$defs/logged_time"
+              },
+              "to_s": {
+                "type": "number",
+                "default": 0,
+                "description": "Seconds added to to's time (negative: earlier)"
+              },
+              "speed": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 2,
+                "not": {"const": 1},
+                "description": "How fast it plays: R350's limit is about 2x; past that the action gets a few words. Under 1 plays it slower (0.5 at least): a drag the viewer must follow (DAVID_NOTES 2026-11-07 section 5, 03-C 01:51: 'a slightly slower drag')"
+              },
+              "why": {
+                "type": "string",
+                "description": "For the plan's notes: what plays faster and why"
+              }
+            }
+          }
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "R336, K11: the words the viewer must read while this step's line plays; pipeline.edit.checks' must_read measures them (20 px or it fails, 26 px aimed at)"
+        },
+        "jump_to": {
+          "type": "object",
+          "description": "W26 (N02): only on a line-only step (one with after); ignored on a step with an action",
+          "additionalProperties": false,
+          "required": [
+            "hold_after",
+            "step"
+          ],
+          "properties": {
+            "hold_after": {
+              "type": "string",
+              "description": "W26 (N02): a line-only step's picture holds this step's still (at hold_at, its end by default) up to the line"
+            },
+            "hold_at": {
+              "type": "string",
+              "description": "a run-log time of hold_after: start, move, arrive, act, result or end (default end); a name the log lacks stops the plan"
+            },
+            "hold_s": {
+              "type": "number",
+              "description": "seconds added to hold_at's time"
+            },
+            "step": {
+              "type": "string",
+              "description": "then cuts to this take step's footage (at, its result by default, plus s); the steps between are left out of the step list"
+            },
+            "at": {
+              "type": "string",
+              "description": "a run-log time of step (default result); after it the take plays on, so step should be the take's last"
+            },
+            "s": {
+              "type": "number",
+              "description": "seconds added to at's time"
+            }
+          }
+        },
+        "hold_frame": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "until_word"
+          ],
+          "properties": {
+            "until_word": {
+              "type": "string",
+              "description": "the word or phrase of this step's line the held frame lasts through"
+            },
+            "after_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "seconds the hold runs on after the word ends (default 0.25)"
+            }
+          },
+          "description": "R605: a drag step's setup held on screen through its line. The edit freezes the last frame before the drag's release (the carry's end plus the action's drop_dwell_s and drop_wiggle_s) until after until_word is said, and every later cut moves out by as much; no re-take (pipeline.edit.plan.hold_frame_at). The drag's window (the camera's hold, the drop check) runs to the later release"
+        },
+        "ring_until": {
+          "enum": ["shows", "result"],
+          "description": "B4 (R625, job F04B): ends this step's click ring with what the click closed, not 0.65 s after the click. \"shows\": 0.1 s after the step's first change (a window or dialog closing, plan.RING_CLOSE_S; 0.1 s after its result when no first change was found); \"result\": at the step's result (a change that finishes later). Only the step's last click before that end; never later than a cut; a step with no logged result or no click before it is left as it was, with a warning (pipeline.edit.plan.ring_until_ends)"
+        },
+        "pointer_park": {
+          "oneOf": [
+            {"const": "hide"},
+            {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+          ],
+          "description": "B8 (R625, P20): takes the drawn pointer off the label it rests on, 1.6 s into each rest after this step's own moves (a step with none: the rest its line starts in). [x, y] in frame px (as pointer_at): a short move to a blank spot beside the label; \"hide\": the pointer fades out until 0.25 s before its next move. A rest too short for that parks sooner (after 1 s at least); one under 2 s is left (pipeline.edit.pointer_real.park_moves; the measured check pointer_rest)"
+        },
+        "option_mark": {
+          "type": "boolean",
+          "description": "R630, R640: whether this click step is planned as a menu or list option (pipeline.edit.plan.option_mark): its target's mark (one with before_click) is whole the exercise's marks.option_hold_min_s before the click, the click held later where it isn't, and the voice paused after the name by as much, up to S14's cap. Absent: read from the take's locator (a menu item, list item or option role). true for a row in a list whose locator isn't one (an analysis in the Analyses list, R640). By itself it does not place the click after the name (the hold counts from the line's start, and a box short of time is drawn in the lead-in): click_after_name does. No effect on a step whose take drew its click target's mark (R128; a live step anchored as a plain click, anchor_click_move with live_marks false, is weighed), or in an exercise without marks.option_hold_min_s"
+        },
+        "click_after_name": {
+          "type": "boolean",
+          "description": "R640 (job E1): on an option_mark step, the click waits for its target's whole name (pipeline.edit.plan.r640_name: from the click word over every word of the name): the picture is held so the click comes plan.R640_BEAT_S after the name's end at the earliest, and its before_click mark, drawn on the name (never in the lead-in), is whole marks.option_hold_min_s before it; the voice pauses after the name only as long as the click needs to come plan.R640_AFTER_S before the words after it (up to S14's cap inside a sentence; a warning past it). The plan measures the click from the name's end (narration click_after_name_end_s, a warning outside those bounds). The line needs a word after the name (\"..., and it opens\")"
+        },
+        "click_hold_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "description": "R651 (job K2, 2026-12-03): on a click step that stays on its page, the frame just after the click (plan.CLICK_HOLD_LEAD_S after it, or halfway to the result when that is sooner) is held this many seconds, so the click's ring (0.65 s) ends on a still picture before the page moves on; the camera and the pointer already wait for the ring (pipeline.edit.plan.click_hold_split; the freeze is a boundary like R128's). The voice is not held: the step's own line runs this much ahead of its result. A step that is not a click (typing, a drag, a tab switch), a click that opens a tab, footage already cut, or a hold that ends before the ring gets a warning (the first three no hold)"
+        },
+        "marks_ok": {
+          "type": "object",
+          "propertyNames": {"enum": ["ring_close", "click_mark", "list_mark", "result_lead", "pointer_rest", "drag_arrow"]},
+          "additionalProperties": {"type": "string", "minLength": 3},
+          "description": "R625 (B4 to B9): a recorded reason a checks_b625 finding on this step is acceptable, by check name ({\"click_mark\": \"the camera's close-in stands for the mark\"}); the finding is then shown waived, not stopped on"
+        },
+        "pointer_at": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "R354: where this step's click is drawn, [x, y] in frame px, where the recorded point falls outside the shot (a large box, which can be clicked anywhere). The recording shows no pointer, so only the drawing moves (pipeline.edit.plan.drawn_click_points). Give the step a zoom.on too: the camera and the captions then read a small box round this point as its target"
+        },
+        "pause_before_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 1.5, "description": "R505: extra silence before this step's line (added to a part boundary's pause; S4's 2 s ceiling still bounds the heard silence), so a card that must be read fades in it, not under the line's words"},
+        "beat": {"enum": ["subject"], "description": "R540, S15: this line turns to a new subject, so a beat of 1 to 2 s of heard silence falls before it (set with pause_before_s; the measured check subject_beat)"},
+        "late_start_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "description": "Seconds by which this step's footage starts later than the runner's first kept frame (never past its first move). A hold before the step freezes that later frame, so the last step's result is shown finished (01-A: the Data Source page's preview grid still loading at the step's start, R529)."
+        },
+        "keep_wait_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How many seconds of a long wait, from the action, play under this step's line before T1 cuts the rest. Without it the line plays over the footage after the result (Row Level's import: the table was back while the voice said it was importing)."
+        },
+        "keep_in_frame": {
+          "type": "array",
+          "description": "R353, K12: what stays inside the camera's frame through this step's line, such as a calculated field's name and its formula (pipeline.edit.checks' check_keep_in_frame)",
+          "items": {
+            "type": "object",
+            "required": [
+              "what",
+              "box"
+            ],
+            "properties": {
+              "what": {
+                "type": "string"
+              },
+              "box": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "anchor_click_move": {
+          "type": "boolean",
+          "description": "Job A of tj1_r14 (2026-11-14): with live_marks false, the line is anchored as a plain click's: its cue word on the move to the click, its footage from there, so a take's gesture the step no longer draws neither delays the click nor holds the next line (pipeline.edit.plan). Absent: anchored on the recorded drawing."
+        },
+        "live_marks": {
+          "type": "boolean",
+          "description": "R341: false for a step a shortened line no longer names: the take's live mark on its control isn't drawn (the camera shows the how), and its drop may cut that mark's gesture (pipeline.edit.plan). Absent: drawn as recorded. (A step with no line at all, not a repeat's rest, may also drop footage before its action, but never over a live mark still drawn.)"
+        },
         "not_pointed": {
           "type": "object",
           "description": "R186: a thing the line names that is left unmarked on purpose, by its term as the check reports it, with the reason; the named check lists it apart instead of as a finding (pipeline.edit.checks)",
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "values": {
+          "type": "array",
+          "description": "R275, VIDEO_RULES K9: a value the line names (a cell, a number) with its row and column labels, boxes in recording px measured on the frame; while it is named, a label the camera cuts off needs an overlay beside the value showing the label's text (pipeline.edit.checks.check_value_labels)",
+          "items": {
+            "type": "object",
+            "required": [
+              "box",
+              "labels"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "what": {
+                "type": "string",
+                "description": "The value as the screen shows it, for the reports"
+              },
+              "box": {
+                "$ref": "#/$defs/box_xyxy"
+              },
+              "at_word": {
+                "type": "string",
+                "description": "It is named from this word (the line's start without one)"
+              },
+              "until_word": {
+                "type": "string",
+                "description": "To the end of this word (the line's end without one)"
+              },
+              "occurrence": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 1
+              },
+              "beside_px": {
+                "type": "number",
+                "minimum": 0,
+                "description": "How far from the value its tag may sit and still count as beside it, in screen px (default checks.BESIDE_PX), where the tag can only sit further off: Redshift's DFW tag ends the -2's row with the 463 between"
+              },
+              "labels": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "text",
+                    "box"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "description": "The label as the screen shows it; a tag shows these words"
+                    },
+                    "box": {
+                      "$ref": "#/$defs/box_xyxy"
+                    },
+                    "of": {
+                      "enum": [
+                        "row",
+                        "column"
+                      ],
+                      "description": "Which label it is, for the reports"
+                    }
+                  }
+                }
+              },
+              "note": {
+                "type": "string",
+                "description": "Where the boxes were measured"
+              }
+            }
+          }
+        },
+        "about": {
+          "type": "array",
+          "description": "R267 round 2 (C2, W3, K3, K5, G13): what the line is about that no label, mark or click target covers (a row, a list, a pane, a result, the whole visual): the camera frames it as it starts and captions never cover it (pipeline.edit.plan about_subjects)",
+          "items": {
+            "type": "object",
+            "required": [
+              "target"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "what": {
+                "type": "string",
+                "description": "What it is, for the plan's notes and the checks' findings"
+              },
+              "target": {
+                "description": "\"appears\": what the step's action brought up, from its result; or a target found like a mark's (a fixed frame-px box, an OCR match)",
+                "oneOf": [
+                  {
+                    "const": "appears"
+                  },
+                  {
+                    "$ref": "#/$defs/mark/properties/target"
+                  }
+                ]
+              },
+              "at_word": {
+                "type": "string",
+                "description": "It counts from this word (the line's start without one)"
+              },
+              "until_word": {
+                "type": "string",
+                "description": "It counts to the end of this word (the line's end without one)"
+              },
+              "occurrence": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 1
+              },
+              "pad_px": {
+                "type": "number",
+                "minimum": 0,
+                "default": 6
+              },
+              "note": {
+                "type": "string",
+                "description": "Where the box was measured: for people"
+              },
+              "room": {
+                "type": "boolean",
+                "description": "R357 (Row Level round 2): room the camera frames beside what the line is about (where the overlays for it go), not a subject: G13 doesn't keep overlays off it"
+              }
+            }
+          }
+        },
+        "spot_ok": {
+          "type": "string",
+          "description": "R619 (VIDEO_RULES P2): why this step's spotlight stands though its lit area is hardly brighter than its dimmed surround (a dark area), in David's words; waives the spot_contrast stop (pipeline.edit.checks_r625)"
+        },
+        "icon_ok": {
+          "type": "string",
+          "description": "R620 (VIDEO_RULES K7): why this step's marked icon stands under the phone floor, in David's words; waives the icon_floor stop (pipeline.edit.checks_r625)"
+        },
+        "caption_spot": {
+          "enum": ["bottom-centre", "bottom-left", "bottom-right", "top-centre", "top-left", "top-right", "middle-left", "middle-right", "middle-centre"],
+          "description": "R413 (VIDEO_RULES C8): the spot this step's captions try first, away from the pointer's work, taken when clear of the hard areas, at narrower wraps too (pipeline.edit.plan place_captions)"
+        },
+        "caption": {
+          "type": ["object", "array"],
+          "items": {"$ref": "#/$defs/step/properties/caption", "type": "object"},
+          "$comment": "an array (stage 3, 05-B p1.01): several overrides on one line, each limited by its match; the first that holds a cue places it (plan.caption_overrides)",
+          "additionalProperties": false,
+          "description": "R521 (VIDEO_RULES C2): David's corner and line count for this line's captions ('lower left, four lines'): taken over a soft area (the dialog the line is about), never over a hard one (a mark, the pointer's work), where it falls back to the corner's own wraps, then the house order, with a warning (pipeline.edit.plan caption_override, place_captions). The overlay data can say the same by line id (overlays_review.json's top-level captions); the step's own wins",
+          "properties": {
+            "corner": {"type": "string", "description": "one of the nine spots (bottom-left, middle-left, top-right, ...) or its short form (bl, ml, tr, ...)"},
+            "spot": {"type": "string", "description": "the same as corner"},
+            "lines": {"type": "integer", "minimum": 1, "maximum": 5, "description": "the cue's text in this many balanced lines (fewer when it has fewer words)"},
+            "match": {"type": "string", "description": "only the cues whose text holds this (by default every cue of the line)"}, "break_before": {"type": "string", "description": "F8 (Journey 2 04-A p2.14): a cue break forced before this text (the start of a word in the line), so a long sentence goes as two cues narrow enough for a strip beside what it is about; each cue is placed by the override whose match it holds"},
+            "note": {"type": "string"},
+            "over_changes": {"type": "boolean", "description": "stage 3 (05-C C11, David): this corner may sit over what changes under the cue (R477's regions: a chart redrawing), never over anything else hard; the precheck lists it as his call"}
+          },
+          "anyOf": [{"required": ["corner"]}, {"required": ["spot"]}]
+        },
+        "card_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "R272: a chapter card's hold plus exit, from its line's first word: the planner holds the next line until the card is gone (pipeline.edit.plan)"
+        },
+        "card_until": {
+          "type": "string",
+          "description": "R272: on the first part's step, the word that waits for the part's chapter card to go (plan.card_beat)"
+        },
+        "opens_page": {
+          "type": "boolean",
+          "description": "K2 (R267 round 2): the click loads another page in the same tab; a take from 2026-10-28 on logs the page path and needs no flag (camera.opens_page). Since R281 the camera stays at its zoom unless show_page says the line is about the new page"
+        },
+        "show_page": {
+          "type": "boolean",
+          "description": "R281: the line is about the page this click loads (or its address), so the camera goes full frame from the click to its result, as for a navigation (K2). Without it a page load keeps the zoom"
+        },
+        "repeat": {
+          "$ref": "#/$defs/repeat",
+          "description": "R304 (VIDEO_RULES T9): on a repeat group's summarising line (a line-only step `after` the first item's last step), what the group is: the first item, shown and said in full, and the rest, whose steps follow this one with no narration of their own (each `repeat_of` this step). The planner plays the rest's recording sped up or dissolves to the finished state under this line, ending on a hold of that state (pipeline.edit.plan); pipeline.repeats.repeat_group writes it"
+        },
+        "repeat_of": {
+          "type": "string",
+          "description": "R304: this step is one of the rest of a repeat group, the id of the group's summarising step. Recorded at the runner's own pace like any step, with no line of its own (narration text null), no marks; the edit plays it sped up or dissolves over it (pipeline.repeats)"
+        },
+        "repeat_choice": {
+          "type": "string",
+          "description": "R374: a choice made again in a repeat (a click, a menu pick), played at 1x and said briefly, without marks: the id of the earlier step of the same kind that showed it marked. Its not_pointed may then name its own click target (the plan's P1/P6 guard checks that earlier step and stops otherwise)"
+        },
+        "brief": {
+          "type": "string",
+          "minLength": 1,
+          "description": "VIDEO_RULES W13 (R292, R341): this line is said briefly because the step was taught in full before; where (a step id of this video, or an earlier video's step). W2's confirm check skips it (pipeline.narration.script.confirm)"
+        },
+        "lint": {
+          "type": "object",
+          "description": "R453 (research/rules_revisit/SCRIPT_CHECKS.md, gap 1): a script-lint finding seen and kept, by its check id (W1, W2, W6, W25, W31, W34, W35, P6, T9; 'words' for a cue, click, label or mark word not in the line) with the reason it stays. The script lists it apart under 'Seen and kept' instead of as a finding (pipeline.narration.script). Also the precheck's R625 stops (proposal A2): 'R345' (a pan too far), 'R509' (a zoom out and back in, or a run of zooms), 'W2 early' (a click before its name), 'P3' (a box line through a like row), each listed as waived with this reason; a camera move's waiver sits on one line only, the one the finding names: the line playing as the move starts, or, when it starts in a pause, the next line (round_lints._steps_near). And the line check's: 'C10' (a held shot's edge kept, checks_c625.check_edge_cut; on a step playing in the hold, it waives the whole hold) and 'C11' (a caption over its line's text kept, checks_r52x.check_caption_text; on a step under the cue) (R625).",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
+    },
+    "repeat": {
+      "type": "object",
+      "required": [
+        "first",
+        "rest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "what": {
+          "type": "string",
+          "description": "What the group does, for the script and the plan's notes (\"the four whole-number columns set to Integer\")"
+        },
+        "value": {
+          "type": "string",
+          "description": "What each item gets, the same for all (the chosen or typed value): the summarising line says it (R304: \"Each becomes Integer.\")"
+        },
+        "first": {
+          "$ref": "#/$defs/repeat_item",
+          "description": "The item shown and said in full: its steps, which come right before the summarising line"
+        },
+        "rest": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/repeat_item"
+          },
+          "description": "The items the summarising line names, each with its steps, in the order they follow it; each item has as many steps as the first"
+        },
+        "play": {
+          "enum": [
+            "auto",
+            "speed",
+            "dissolve"
+          ],
+          "default": "auto",
+          "description": "auto: sped up (edit_settings repeats.speed, about 4x) when the rest's kept recording is repeats.speed_max_s (20 s) or less, else a dissolve to the finished state; speed or dissolve forces one"
+        }
+      }
+    },
+    "repeat_item": {
+      "type": "object",
+      "required": [
+        "item",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The item acted on, as the line names it (a column, a field)"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Its step ids, in order"
+        }
+      }
+    },
+    "box_xyxy": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "A box in recording px: [x0, y0, x1, y1]"
     },
     "logged_time": {
       "enum": [
@@ -689,6 +1227,10 @@
             "paste"
           ],
           "description": "full: typed at natural speed; a long prompt is sped up or cut in the edit (R67). paste: appears at once"
+        },
+        "html": {
+          "type": "string",
+          "description": "For a paste (typing_mode paste): the same text with its formatting, as HTML. The runner dispatches a paste event carrying it as text/html, with text as text/plain, on the focused box (Themes' colored title legend, R430)"
         },
         "key": {
           "type": "string"
@@ -802,7 +1344,52 @@
         "focused": {
           "type": "boolean",
           "description": "type: into the box a click step left active; no move, no click"
-        }
+        },
+        "button": {
+          "enum": ["left", "right"],
+          "description": "click: the mouse button (a desktop take only: right opens a title's menu, 01-D); drag: the button held (a desktop take only: right asks how to drop a measure, Tableau's Drop Field, 02-C); left by default"
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {"enum": ["Control", "Shift", "Alt"]},
+          "uniqueItems": true,
+          "description": "drag: keys held through the drag, pressed before the button and released after it (a desktop take only: Control copies a Tableau pill instead of moving it, 02-C); click: Control, Shift or Alt held through one single click (a desktop take only: Ctrl+click adds a mark to Tableau's selection, 06-E; Alt+click opens or closes a Show/Hide button's objects in authoring mode, 07-A)"
+        },
+        "clicks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "description": "click: the presses in one click, 2 for a double-click (a desktop take: a double-click on a Tableau Data pane field adds it to the view, and a second measure's brings in Measure Names and Measure Values, 05-A; a browser take since 2026-11-24: a double-click on a Quick Sight visual's title opens Edit title, the 2027 course's N07; not with os: true); 1 by default"
+        },
+        "drop_wiggle_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "drag: seconds the real pointer circles 3 px round the drop point before the release, the button held (a desktop take only: a multi-layer Tableau Marks card takes a drop on a layer's Size button only after moves over it, 02-D); 0 by default"
+        },
+        "drop_dwell_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "drag: seconds the real pointer rests still at the drop point before the release, the button held (a desktop take only: Tableau draws a dashboard's or story's grey drop preview once the pointer rests over a spot, D4, 07-A); before any drop_wiggle_s; 0 by default"
+        },
+        "wheel": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "not": {"const": 0},
+          "description": "hover (S-5, a desktop take only): mouse wheel notches turned once the pointer rests on the target, before the step's expect is waited for; negative scrolls down the list (Journey 2, 04-C: a data source with two tables lists more fields than the Data pane shows). The expect names a control the scroll brings on screen"
+        },
+        "wheel_x": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 20,
+          "not": {"const": 0},
+          "description": "hover (job D1, J3 N24; a browser take only): sideways mouse wheel notches (100 CSS px each) turned once the pointer rests on the target, before the step's expect is waited for; positive scrolls right (a preview grid's later columns, where a drag of its bar at the page's foot keeps the camera at full frame). At most 20 (a longer slide passes the edit's 3 s cut); the expect names a control the scroll brings on screen, and no on_fail retry_once (the load refuses both)"
+        },
+        "via": {"$ref": "#/$defs/target", "description": "drag (G4, a desktop take only): where the button-held carry goes first, a control there before the press (02-C: the view, where Tableau's Analytics drop targets open once a drag starts); after drop_find_after_s there, `to` is found (it needn't exist before the press) and the carry goes on to it. The camera frames the press to the via point: put it beside the pop-up"},
+        "drop_find_after_s": {"type": "number", "minimum": 0, "maximum": 3, "description": "drag with via: seconds held still at the via point, the button down, before `to` is looked for; 0.6 by default"},
+        "drop_find_timeout_s": {"type": "number", "minimum": 0, "maximum": 10, "description": "drag with via: seconds more to wait for `to` to show; then Escape (the drag cancelled), the button let go, the step fails; 3 by default"}
       },
       "allOf": [
         {
@@ -850,7 +1437,8 @@
             "github",
             "ide",
             "dashboard",
-            "quicksight"
+            "quicksight",
+            "tableau"
           ],
           "description": "ide = {codespace_name}.github.dev exactly; dashboard = -8050.app.github.dev"
         },
@@ -916,7 +1504,8 @@
             "github",
             "ide",
             "dashboard",
-            "quicksight"
+            "quicksight",
+            "tableau"
           ]
         },
         "frame": {
@@ -996,6 +1585,38 @@
             "type": "string"
           },
           "description": "On-screen labels named in text (exact display substrings). The spoken text gets the voice's label_pause before each, so the label is heard as a name (captions unchanged)"
+        },
+        "pauses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "word",
+              "pause_s"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "word": {
+                "type": "string"
+              },
+              "nth": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "after": {
+                "type": "string"
+              },
+              "pause_s": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1.95
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "R490, R497: longer pauses inside the voiced line, each before a word (the nth match at or after 'after', as the stage's at_word): the silence from the previous word's last sound to the word becomes pause_s, spliced into the voiced clip by pipeline.narration.pauses (nothing voiced again)"
         },
         "points": {
           "type": "array",
@@ -1091,7 +1712,8 @@
                 "github",
                 "ide",
                 "dashboard",
-                "quicksight"
+                "quicksight",
+                "tableau"
               ]
             },
             "frame": {
@@ -1209,6 +1831,114 @@
         "kind_locked": {
           "type": "boolean",
           "description": "R121: keep this kind; the planner's choice by target size (marks.kind_auto) doesn't change it"
+        },
+        "added": {
+          "type": "boolean",
+          "description": "R258: a mark the take never made, placed in the edit on its own Premiere tracks ('Added marks N'). Its target is a fixed frame-px box measured on the recording (or a match found by OCR), never a locator or of; it goes after every mark the take made in the step's list (the take's measurements pair by place); drawn, not faded. The plan stops on one it can't place"
+        },
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Arrows the edit draws: the arrow runs from this thing to its target (a field to its well), its tail just outside it and its head just outside the target, instead of from the frame centre",
+          "properties": {
+            "box": {
+              "$ref": "#/$defs/mark/properties/target/properties/box"
+            },
+            "of": {
+              "enum": [
+                "action"
+              ],
+              "description": "The step's own click target, as the take logged it"
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "box"
+              ]
+            },
+            {
+              "required": [
+                "of"
+              ]
+            }
+          ]
+        },
+        "release_at_next": {
+          "type": "boolean",
+          "description": "P5, P7 (opt-in): released as the next mark or highlight is named, once its shape is drawn, instead of holding to its sentence's end and the house minimum (things named one after another, each with its own mark)"
+        },
+        "arrow_len_px": {
+          "type": "number",
+          "minimum": 20,
+          "description": "This arrow's own length in frame px (default marks.arrow_len_px), for a tight shot where the house length would cover its neighbours; ignored with from"
+        },
+        "zoom_min": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "stage 3 (05-C p2.11): a highlight's text needs at least this zoom to read (K7's floor, R556's lit number): its beat isn't held in a wider shot and is framed afresh (pans, never eases out). A highlight's, or (job F04B) a rect's: there it replaces the zoom the box's OCR'd text asks (loop build 5c), for a box whose step's whole already meets K7"
+        },
+        "frame_box": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "job K1 (David's 2026-12-03 note 12 on 14: a box round the categories running off the bottom of the shot): a rect's part the camera frames, [x0, y0, x1, y1] in the take's px as drawn (its pad included). The rest of the box may run off the view on purpose; the camera's beat and the line check's R123 use this part, adding the stroke (stroke_px) round it as round a drawn box. The planner cuts it to the box as drawn (after clamp_mark and R269's page-top clamp) and drops it with a warning when it is reversed, outside the drawn box or on a mark that isn't a rect. Where the view's edge is the recording's own, clamp_mark draws the box inside the frame, so it can't run off there. Absent: the whole box, as before"
+        },
+        "dir": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The side an arrow comes from, as [dx, dy] from its target toward its tail (Redshift N6: [0, -1], from above, so the head reaches both words of Left join); plan.py and marks.arrow_points read it; ignored with from"
+        },
+        "draw_s": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 2.0,
+          "description": "A drawn mark's own draw time in seconds (default marks.draw_s), for things named closer together than the house draw and the cursor's move between them allow (S3's wells, 1.04 s apart)"
+        },
+        "together": {
+          "type": "boolean",
+          "description": "R342, P13: one of several small things named together (a visual's resize handles): every mark of the step on the same word with it is drawn at once, each its own small rectangle, the cursor drawing only the first (pipeline.edit.marks.lay_out)"
+        },
+        "and_boxes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/box_xyxy"
+          },
+          "description": "P2 (R267 round 2): a highlight's further lit regions, frame px [x0, y0, x1, y1], for things named together that aren't side by side"
+        },
+        "reads": {
+          "type": "boolean",
+          "description": "R283: the mark frames a value the viewer must read (a number said in words, such as 'two below zero'), so its shot zooms until the text is readable on a phone; a mark whose words or match hold a digit counts without it"
+        },
+        "until_click": {
+          "type": "string",
+          "description": "R499 (P1: nothing is marked a second time): a later step's id that clicks the same thing; the mark is held through the camera's moves (it grows with the zoom, P5) until that click, as its click target's mark, and that step draws no mark of its own"
+        },
+        "drag_arrow": {
+          "type": "boolean",
+          "description": "DAVID_NOTES 2026-11-07 s5 (03-C 01:51): on a drag step's added arrow, a curved arrow from the drag's source (`from`: a box, or {of: action}) to its target, drawn by itself (no pointer gesture) so it is whole just before the press, held through the carry and gone as the drop lands; drawn-mark look, grows with the zoom (pipeline.edit.marks drag_curve_times, curve_ctrl; remotion/src/Marks.tsx)"
+        },
+        "at_drop": {
+          "type": "boolean",
+          "description": "R607 (07-A frame 8547): on a drag_arrow, the arrow is at the drop target as the pointer reaches it: drawn by itself during the carry, whole as the carry ends, held while the button is held over the target (drop_dwell_s, a hold_frame) and gone as the drop lands (pipeline.edit.marks drop_arrow_times). Without it a drag_arrow is whole before the press and gone as the carry ends. Either way it is whole at least the exercise's marks.drag_arrow_hold_s (0.6 s for each new exercise from Journey 2's module 06 on; 0.2 s by default), so a short carry's arrow fades just after the drop, and never past a cut (plan.cut_drag_arrows; R108 review B2b). With an until_word (job FD, 01-B frame 5975: a drop that opens a dialog and shows nothing where it lands) the arrow stays up until that word has been said"
+        },
+        "before_click": {
+          "type": "boolean",
+          "description": "R291 (P6; R625 B6, the list_mark check's fix): on a mark on what the step's click picks (a list option, a menu item), drawn whole before the press, held as the click target's mark and released on the click, so it never marks what the click has closed (pipeline.edit.plan: before_click and on_click)"
+        },
+        "bend": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5,
+          "description": "a drag_arrow's bow, a share of its length (default marks.CURVE_BEND, 0.22): positive bows up the frame, negative down"
         }
       }
     }

@@ -10,3 +10,5 @@ export const RING_MAX_DIAMETER_PX = 88;    // grows 0 -> 88 px (David 2026-10-06
 export const RING_GROW_S = 0.35;           // over 350 ms
 export const RING_FADE_S = 0.3;            // then fades out
 export const RING_STROKE_PX = 5;
+export const RING_DOUBLE_GAP_S = 0.22;     // R548: a double-click's second ring starts this much after the first
+                                           // (pipeline/edit/marks.py DOUBLE_RING_GAP_S holds the same value)

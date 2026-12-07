@@ -9,6 +9,9 @@ whoosh a short air sweep for a full-screen card: band-passed noise that rises an
 tick   a light tick for a checklist item or a pin: a short high ping, 0.08 s
 flip   a card or page flipping: two quick paper flicks, 0.16 s
 bell   a small bell struck once, its ring dying away (R235: the subscribe animation's bell), 1.3 s
+roll   a soft metal roll that slows as it settles, ending in a light clunk (R318: a database rolling in), 1 s
+storm  rain as a light hiss with droplets, a crack on a lightning strike and its flicker, then a rumble dying away
+       (R318: the opening's storm cloud; its moments are OpeningArt.tsx's), 4.2 s
 
 Each is 16-bit mono 48 kHz WAV, its loudest sample at the peak (about -24 dBFS, as the click; a sound in LEVEL_DB that
 far under it, so it sounds as loud as the others), named
@@ -97,16 +100,52 @@ def synth(kind, rng):
         m = int(0.004 * SR)
         x[:m] += 0.4 * _hp(rng.standard_normal(m), 3000) * np.exp(-np.arange(m) / SR / 0.001)   # the strike
         return _hp(x, 300)
+    if kind == "roll":
+        n = int((ROLL_LAND_S + 0.25) * SR)
+        t = np.arange(n) / SR
+        noise = _hp(_lp(rng.standard_normal(n), 3400), 500)
+        rate = np.interp(t, [0, ROLL_LAND_S], [13.0, 5.0])
+        flutter = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(rate) / SR)
+        ring = np.sin(2 * np.pi * 1720 * t) * 0.10 + np.sin(2 * np.pi * 2630 * t) * 0.06
+        env = np.clip(t / 0.06, 0, 1) * np.clip((ROLL_LAND_S + 0.02 - t) / 0.12, 0, 1) ** 1.2
+        x = (noise * flutter + ring * flutter) * env
+        k = int(ROLL_LAND_S * SR)
+        tt = np.arange(n - k) / SR
+        x[k:] += 1.1 * (np.sin(2 * np.pi * 190 * tt) * np.exp(-tt / 0.035) + 0.35 * np.sin(2 * np.pi * 2300 * tt) * np.exp(-tt / 0.012))
+        return x
+    if kind == "storm":
+        n = int(STORM_S * SR)
+        t = np.arange(n) / SR
+        r0, r1 = STORM_RAIN_S
+        x = _hp(rng.standard_normal(n), 3000) * np.clip((t - r0) / 0.3, 0, 1) * np.clip((r1 - t) / 0.4, 0, 1) * 0.045
+        for _ in range(90):                                 # the droplets
+            k = int(rng.uniform(r0, r1) * SR)
+            m = min(int(0.006 * SR), n - k)
+            x[k:k + m] += rng.uniform(0.04, 0.14) * rng.standard_normal(m) * np.exp(-np.arange(m) / SR / 0.0015)
+        for at, lvl in ((STORM_STRIKE_S, 1.0), (STORM_FLICKER_S, 0.5)):
+            k, m = int(at * SR), int(0.14 * SR)
+            x[k:k + m] += lvl * 0.45 * _hp(rng.standard_normal(m), 1200) * np.exp(-np.arange(m) / SR / 0.035)
+        k = int((STORM_STRIKE_S + 0.08) * SR)
+        tt = np.arange(n - k) / SR
+        deep = _lp(_lp(rng.standard_normal(n - k), 420), 420)
+        wobble = 0.65 + 0.35 * np.sin(2 * np.pi * 5.5 * tt + 1.0) * np.sin(2 * np.pi * 2.3 * tt)
+        x[k:] += deep / np.abs(deep).max() * wobble * np.clip(tt / 0.09, 0, 1) * np.exp(-tt / 0.62) * 0.95
+        x[-int(0.2 * SR):] *= np.linspace(1, 0, int(0.2 * SR))
+        return x
     raise ValueError(kind)
 
 
-KINDS = ("lock", "pop", "whoosh", "tick", "flip", "bell")
+KINDS = ("lock", "pop", "whoosh", "tick", "flip", "bell", "roll", "storm")
 BELL_HZ, BELL_S = 1046.5, 1.3      # C6; long enough for its ring to die under the voice
+ROLL_LAND_S = 0.8                  # the database's roll-in lands (OpeningArt.tsx)
+STORM_S, STORM_RAIN_S, STORM_STRIKE_S, STORM_FLICKER_S = 4.2, (1.0, 3.3), 1.52, 1.77   # OpeningArt.tsx's storm
 # A sound's level under the shared peak, so it sounds as loud as the others: a bell's ring sustains where a pop is
 # gone in 0.1 s, so at the same peak it is far louder. Measured (pipeline.edit.loudness.momentary, the most of its
 # 400 ms windows) at -13.2 dBFS peak: whoosh -25.3, pop -30.4, tick -33.4 LUFS; the bell set to the pop's, the
 # middle of them (R235: "its level matched to the other cues").
-LEVEL_DB = {"bell": -7.4}
+# The roll and the storm: as David passed them on the PostgreSQL reels (R331), -17 and -12 dBFS peak beside the final's
+# voice, where the plan's click level is -16.4; each is mostly quiet, so its peak is its one loud moment.
+LEVEL_DB = {"bell": -7.4, "roll": -0.6, "storm": 4.4}
 
 
 def path_of(kind, peak):

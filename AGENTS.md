@@ -1,0 +1,57 @@
+# AGENTS.md: How to help a reader understand and adapt ai-video-pipeline
+
+You are helping someone who pointed you at `ai-video-pipeline` to understand how this automated screencapture tutorial
+pipeline works and build their own version (and optionally pair it with `ai-social-pipeline` for social media
+distribution).
+
+## Read these first
+
+1. `README.md` (what it does, what is reusable vs. machine-specific, what costs money vs. what is free).
+2. `CREATE_A_VIDEO.md` (the end-to-end order of work from an exercise brief to a checked MP4).
+3. `VIDEO_RULES.md` and `GOTCHAS.md` (the rules enforced in code and how the underlying tools misbehave).
+4. Pick the right concrete example for what the reader wants to record:
+   - Browser / web-app tutorials: `exercises/build_an_interactive_dashboard/` (`steps_full.json`, `edit_settings.json`).
+   - Native Windows desktop apps (e.g. Tableau Desktop, Excel, Power BI Desktop): `exercises/tj1_01b_bar_chart/`
+     (`BRIEF.md`, `make_steps.py`, `steps_full.json`, `edit_settings.json`, `avatar_tj1b.json`).
+
+## Set clear expectations with the reader
+
+- **This is a screencapture-tutorial setup, not general video editing.** Every decision in `RULES.md` (670+ entries)
+  and `VIDEO_RULES.md` (180+ checks) exists for software walkthroughs: crisp UI zooms, click rings, callout boxes,
+  synchronized narration, and privacy blurs on status bars or account names.
+- **Do not copy all 670+ rules on day one.** Explain *why* `RULES.md` is shipped in full: it demonstrates the feedback
+  loop. The agent does not know the reader's taste on video #1; every review note becomes a written rule, and every
+  repeatable mistake becomes an automated check before the next render.
+- **No Adobe Premiere Pro needed.** Since v0.2, `pipeline/edit/final_remotion.py` renders full MP4s locally in Remotion
+  + ffmpeg (and `span_render.py` re-renders only changed segments on fix rounds). Skip `pipeline/edit/ppro/` unless
+  the reader specifically wants to finish edits inside Premiere Pro.
+
+## Recommended roadmap when guiding a reader from scratch
+
+1. **Ask three questions before writing code:**
+   - What software are they recording (browser app, Windows desktop app, or macOS app)? Note: `pipeline/desktop/` and
+     Windows OCR are Windows-only; on macOS/Linux, keep browser capture (Playwright + OBS) and Remotion/ffmpeg, and
+     replace Windows OCR/UIA with cross-platform alternatives (RapidOCR, AppleScript/Accessibility).
+   - Do they want a free stock voice (`edge-tts`) to start, or their own voice (ElevenLabs / recording)?
+   - Do they also want a matching social media queue and Shorts workflow? If yes, point them at the sibling repo
+     `ai-social-pipeline`.
+2. **Build a tiny end-to-end v1 first (one 60 to 90 second tutorial):**
+   - Step list (`steps.json`) -> OBS + Playwright (or UIA) capture -> `edge-tts` narration -> simple Remotion render
+     with captions and zooms -> ffmpeg mix.
+   - Skip avatars, HeyGen, Premiere Pro, and AWS Remotion Lambda until v1 renders cleanly.
+3. **Add the feedback loop:**
+   - Create a fresh `RULES.md` and `GOTCHAS.md` for the reader's own workspace.
+   - Watch the first rendered MP4 together, log every fix, and add deterministic pre-render checks (`checks.py`,
+     `plan_stills.py`, `privacy/report.py`) so solved bugs stay solved.
+
+## Hard safety rules (never relax these)
+
+- **Never put secrets, API keys, tokens, or personal credentials in the repository or in cloud-synced folders.** Read
+  all keys from an external file (`AIDV_SECRETS_FILE`, default `~/.aidv/secrets.json`), OS keyring, or vault.
+- **Never point CDP browser capture at the reader's everyday browser profile.** Use a dedicated profile on its own
+  debug port.
+- **Never copy `pipeline/vendor/claude_watch.py` into a real account.** It was built solely for a throwaway test
+  GitHub account and disposable codespace.
+- **YouTube uploads stay `private` only.** A human publishes after reviewing the video.
+- **Always run a privacy/OCR check** before publishing any screencapture (usernames, emails, status bars, and cloud
+  account IDs leak easily into recordings).

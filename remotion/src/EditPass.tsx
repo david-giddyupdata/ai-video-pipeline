@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame,
   useVideoConfig} from 'remotion';
-import {Cam, cameraAt, cameraTransform} from './camera';
+import {Cam, cameraAt, cameraTransform, toScreen} from './camera';
 import {ClickRing} from './ClickRing';
 import {Cursor} from './Cursor';
 import {Marks} from './Marks';
@@ -82,7 +82,8 @@ const Captions: React.FC<{cues: CaptionCue[]; look?: CaptionStyle}> = ({cues, lo
 const IDENTITY = (W: number, H: number): Cam => ({s: 1, x: W / 2, y: H / 2});
 
 // Cursor, click rings and Epic Pen marks in source space. only: 'cursor' (cursor and rings), 'mark:<i>' (one mark
-// layer), or everything in the flow.
+// layer), or everything in the flow. plan.marks_over_cursor: Premiere's track order (pipeline.edit.premiere: the
+// highlighter, the cursor, then the pen marks over it), for the Remotion final (R277); else the pen marks under it.
 export const SourceOverlay: React.FC<{plan: EditPlan; only?: string}> = ({plan, only}) => {
   const frame = useCurrentFrame();
   const {fps, width: W, height: H} = useVideoConfig();
@@ -91,15 +92,19 @@ export const SourceOverlay: React.FC<{plan: EditPlan; only?: string}> = ({plan, 
   const layers = plan.marks?.layers ?? [];
   const mark = only?.startsWith('mark:') ? layers[Number(only.slice(5))] : undefined;
   const showCursor = !only || only === 'cursor';
+  const over = !!plan.marks_over_cursor;
+  const pens = plan.marks && !only &&
+    <Marks layers={layers} cam={IDENTITY(W, H)} look={plan.marks.style} style="draw" />;
   return (
     <AbsoluteFill>
       {plan.marks && !only && <Marks layers={layers} cam={IDENTITY(W, H)} look={plan.marks.style} style="dim" />}
-      {plan.marks && !only && <Marks layers={layers} cam={IDENTITY(W, H)} look={plan.marks.style} style="draw" />}
+      {!over && pens}
       {plan.marks && mark && <Marks layers={[mark]} cam={IDENTITY(W, H)} look={plan.marks.style} />}
       {showCursor && clicks.map((c) => (
         <ClickRing key={c.step} click={c} diameter={style.ring_diameter_px} stroke={style.ring_stroke_px} />
       ))}
       {showCursor && <Cursor moves={moves} t={t} height={style.height_px} hidden={plan.cursor.hidden} />}
+      {over && pens}
     </AbsoluteFill>
   );
 };
@@ -119,16 +124,26 @@ const Corrections: React.FC<{plan: EditPlan}> = ({plan}) => {
   ))}</>;
 };
 
-// Privacy findings David chose to blur (R56): drawn in source space inside the camera, so they follow the zoom.
+// Privacy findings David chose to blur (R56), as Premiere's blur clips are (pipeline.edit.premiere.privacy_blurs:
+// the box grown MASK_PAD_PX a side to whole source pixels, a Gaussian of MASK_BLUR_PX in source pixels, zoomed with
+// the recording). Drawn in screen space over the camera's picture, the box mapped through the camera and the blur
+// scaled by its zoom: a backdrop blur inside the camera's transform stayed 14 screen px at any zoom (the proxy's
+// blur didn't scale, SESSION_HANDOFF's open item); under the cursor and marks (the second Camera), as in Premiere.
+const MASK_PAD_PX = 6, MASK_BLUR_PX = 14;
 const PrivacyMasks: React.FC<{plan: EditPlan}> = ({plan}) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width: W, height: H} = useVideoConfig();
   const t = frame / fps;
-  return <>{(plan.privacy_masks ?? []).filter((m) => m.t0 <= t && t <= m.t1).map((m) => (
-    <div key={m.id} style={{position: 'absolute', left: m.box[0] - 6, top: m.box[1] - 6,
-      width: m.box[2] - m.box[0] + 12, height: m.box[3] - m.box[1] + 12,
-      backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)'}} />
-  ))}</>;
+  const cam = cameraAt(plan.camera, t, W, H);
+  return <>{(plan.privacy_masks ?? []).filter((m) => m.t0 <= t && t <= m.t1).map((m) => {
+    const a = toScreen(cam, {x: Math.max(0, Math.floor(m.box[0]) - MASK_PAD_PX),
+      y: Math.max(0, Math.floor(m.box[1]) - MASK_PAD_PX)}, W, H);
+    const b = toScreen(cam, {x: Math.min(W, Math.ceil(m.box[2]) + MASK_PAD_PX),
+      y: Math.min(H, Math.ceil(m.box[3]) + MASK_PAD_PX)}, W, H);
+    const blur = `blur(${MASK_BLUR_PX * cam.s}px)`;
+    return <div key={m.id} style={{position: 'absolute', left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y,
+      backdropFilter: blur, WebkitBackdropFilter: blur}} />;
+  })}</>;
 };
 
 const OverviewMarks: React.FC<{plan: EditPlan}> = ({plan}) => {
@@ -182,7 +197,9 @@ export const EditPass: React.FC<EditPlan> = (plan) => {
         );
       })}
         <Corrections plan={plan} />
-        <PrivacyMasks plan={plan} />
+      </Camera>
+      <PrivacyMasks plan={plan} />
+      <Camera plan={plan}>
         <SourceOverlay plan={plan} />
       </Camera>
       {plan.narration.flatMap((n) => (n.parts ?? [{at: n.start, in: 0, out: n.length}]).map((p, k) => (
@@ -193,6 +210,12 @@ export const EditPass: React.FC<EditPlan> = (plan) => {
       {plan.click_sound && (plan.click_sound.at ?? plan.cursor.clicks).map((c) => (
         <Sequence key={`click-${c.step}-${c.t}`} from={f(c.t)} durationInFrames={Math.max(1, f(plan.click_sound!.length_s))}>
           <Audio src={staticFile(plan.click_sound!.src)} />
+        </Sequence>
+      ))}
+      {plan.powerup_sound && plan.powerup_sound.at.map((c, i, all) => (
+        <Sequence key={`powerup-${c.step}-${c.t}`} from={f(c.t)}
+          durationInFrames={Math.max(1, Math.min(f(plan.powerup_sound!.length_s), i + 1 < all.length ? f(all[i + 1].t) - f(c.t) : Infinity))}>
+          <Audio src={staticFile(plan.powerup_sound!.src)} />
         </Sequence>
       ))}
       <OverviewMarks plan={plan} />

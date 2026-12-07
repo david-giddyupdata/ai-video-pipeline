@@ -1,0 +1,38 @@
+{
+"_note": "R2A BB (03-B's intro H1, the 2026-11-07 batch): research/overlay_build/tj1_intros/R2A/blender/bb_barinbar.py's render timeline and the panel's shrink (scripts/remotion_data.py). TjIntrosR2A.tsx reads it.",
+"segments": {
+"out": [
+1,
+14
+],
+"in": [
+15,
+28
+],
+"inside": [
+29,
+42
+],
+"close": [
+43,
+56
+]
+},
+"panel": [
+590,
+500
+],
+"resolution": [
+885,
+750
+],
+"colors": {
+"taxi_out": "#e8892f",
+"taxi_in": "#4e79a7"
+},
+"shrink": {
+"top": 104,
+"bottom": 376,
+"height_share": 0.544
+}
+}

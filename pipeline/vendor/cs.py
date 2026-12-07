@@ -1,7 +1,7 @@
 """Browser helpers for the workshop's Edge window.
 
 Copied 2026-10-06 from
-  <DOCUMENTS_DIR>\\Learning-David-Pc\\Workshops\\2026-10-08_<CLIENT>\\automation\\cs.py
+  <DOCUMENTS_DIR>\\Learning-David-Pc\\Workshops\\2026-10-08_UT-MSTC\\automation\\cs.py
 Changes: removed ROOT/EXERCISE/SHOT_DIR and shot()/peek() (manual screenshots); page() can match an exact host
 (workshop lesson: the editor tab and the -8050 app tab share the codespace name, so a prefix match picks the wrong tab);
 CDP URL comes from pipeline.config, read when the browser connects (2026-10-14: a step list's `browser`

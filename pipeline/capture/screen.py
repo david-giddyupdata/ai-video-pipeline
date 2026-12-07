@@ -78,17 +78,50 @@ def _place(hwnd, show, rect):
         win32gui.ShowWindow(hwnd, win32con.SW_SHOWMAXIMIZED)
 
 
+APP_EXES = {"tableau.exe", "msedge.exe", "obs64.exe"}    # the takes' own apps and the recorder: never moved here
+
+
+def foreign_extra(cap, keep=(), seen=(), windows=None):
+    """Build 4a's fix (Fable 4a finding 1): the windows the take's pre-flight would stop on (pipeline.preflight's
+    foreign_windows: any size, layered and tool windows) that covering() leaves, so clear() moves them too. The apps,
+    the recorder, this process and the pipeline's own titles stay out, as in that check."""
+    import os
+    from pipeline import preflight as pf
+    try:
+        ws = pf.foreign_windows(pf.window_list() if windows is None else windows, cap, {os.getpid()}, set(keep),
+                                APP_EXES)
+    except Exception as err:                                     # a listing fault: the pre-flight still names them
+        print(f"could not list foreign windows: {err}")
+        return []
+    return [{"hwnd": w["hwnd"], "exe": w.get("exe"), "title": (w.get("title") or "")[:80]}
+            for w in ws if w["hwnd"] not in set(seen)]
+
+
+def _fit(rect, mon):
+    """The shifted rect pulled wholly onto mon (2026-11-12, module 07 B: a window straddling the capture monitor's edge,
+    shifted by one monitor's width, still overlapped it, and the take's pre-flight stopped). Too big: cut to mon."""
+    l, t, r, b = rect
+    w, h = min(r - l, mon[2] - mon[0]), min(b - t, mon[3] - mon[1])
+    l = max(mon[0], min(l, mon[2] - w))
+    t = max(mon[1], min(t, mon[3] - h))
+    return l, t, l + w, t + h
+
+
 def clear(keep=()):
-    """Move every covering window (except the hwnds in keep) to the target monitor; returns the moves for restore."""
+    """Move every covering window (except the hwnds in keep), and every other window the pre-flight's foreign-window
+    check would name, to the target monitor; returns the moves for restore."""
     cap = capture_monitor()["Monitor"]
     tgt = _target_monitor(cap)
     dx, dy = tgt[0] - cap[0], tgt[1] - cap[1]
     moved = []
-    for w in covering(keep):
+    found = covering(keep)
+    found += foreign_extra(cap, keep, {w["hwnd"] for w in found})
+    for w in found:
         try:
             pl = win32gui.GetWindowPlacement(w["hwnd"])        # (flags, showCmd, minpos, maxpos, normal rect)
             l, t, r, b = pl[4]
-            _place(w["hwnd"], pl[1], (l + dx, t + dy, r + dx, b + dy))
+            l, t, r, b = _fit((l + dx, t + dy, r + dx, b + dy), tgt)
+            _place(w["hwnd"], pl[1], (l, t, r, b))
             moved.append({**w, "placement": [pl[0], pl[1], list(pl[2]), list(pl[3]), list(pl[4])]})
         except Exception as err:                                # an elevated window refuses (UIPI); pre-flight says so
             print(f"could not move {w['exe']} '{w['title']}': {err}")

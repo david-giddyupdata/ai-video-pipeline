@@ -1,10 +1,11 @@
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {ChapterCard} from './ChapterCard';
-import {SeriesCard, SeriesCardLayer} from './SeriesCard';
+import {SeriesChoice, SeriesLayer} from './SeriesChoice';
 import {SubscribeAnim, SubscribeLayer} from './SubscribeCta';
 import {ACCENT, Box, FONT, lh, look, MOTION, prog, rgba, SIZE, Variant} from './kit';
 import {TABLER, TablerName} from './vendor/tabler/icons';
+import {OpeningArt, OpeningArtAside, OpeningArtName} from './OpeningArt';
 
 // AvatarStage (R205 to R209): the avatar's intro or outro as one transparent clip (ProRes 4444 with alpha) for the
 // final sequence, built by pipeline/edit/stage.py. The avatar is HeyGen's transparent render (pipeline.edit.avatar
@@ -15,11 +16,15 @@ import {TABLER, TablerName} from './vendor/tabler/icons';
 //     the approved sequence's own card, which takes over beneath it once both are settled;
 //   * the recap card (outro): the same card, all its rows up, each ticking on the word that recaps it;
 //   * the subscribe card (R209), in two looks, and David's url.mov write-on (the call to action);
-//   * R242, R243: the "Amazon Quick Series" card (SeriesCard.tsx, `series`) in the intro's first seconds, and the
+//   * R242, R243: the "Amazon Quick Series" card (`series`: SeriesCard.tsx, or the design the layer names, e.g. Copper
+//     Tide through SeriesChoice.tsx, the card the final's series layer renders) in the intro's first seconds, and the
 //     call to action's subscribe animation (SubscribeCta.tsx, `subscribeAnim`, the brand variation) in the outro,
 //     each drawn after the avatar on the stage's own clock (their layers' times are seconds on this clip).
 // All times are seconds on the stage clip (frame / fps). Only ChapterCard and url.mov sit in a Sequence: the card
 // reads its time from its own start (kit.useEditTime), and the video plays from its own first frame.
+// The final draws the stage as layers (David's qs1b notes A.2: "Layered in Premiere, not burned in"; final_quick):
+// each layer is this composition with only its piece in the props (`avatar: null` for a card alone; defaultProps
+// would otherwise put STAGE_SAMPLE's avatar back), and a still avatar (R245, R252) may be its picture (a .png src).
 
 // The box design (round 5, R220, R222, R224, R225): the avatar's whole frame, its own background behind it, shrinks
 // linearly (as David's ep04) into the picture-in-picture oval and grows back. Full frame the background is `full` (B1,
@@ -42,21 +47,27 @@ export type AvatarPlace = 'full' | 'left' | 'box';
 export type AvatarMove = {at: number; dur: number; to: AvatarPlace; wide?: boolean};
 export type AvatarExit = {style: 'slide' | 'corner' | 'dissolve'; at: number; dur: number};
 export type RoadRow = {text: string; at: number; level: 0 | 1; tick?: number};
+// R532 ("use the space", G36), G28: k scales the rows (their text, chips, boxes and spacing; pipeline/edit/stage.py
+// road_k: as large as the card's width allows) and the panel comes fitted to them; `picture` is the take's finished
+// chart in the recap card (quick.outro_picture), drawn at box (frame px) stamped in: a bevel and a soft shadow.
+export type StagePicture = {src: string; box: Box};
 export type StageCard = {t0: number; t1: number; outS: number; box: Box; rows: RoadRow[]; variant: Variant;
-  expand?: {at: number; dur: number}};
+  expand?: {at: number; dur: number}; k?: number; picture?: StagePicture};
 export type StageChapter = {t0: number; until: number; kicker: string; title: string; variant: Variant};
 export type StageSubscribe = {t0: number; t1: number; look: 'red' | 'brand'; bell: number; thumb: number; box: Box};
 export type StageUrl = {src: string; t0: number; t1: number; fadeOutS: number; box: Box; srcBox: Box;
   srcW: number; srcH: number; panel: boolean; brightness?: number};
+export type StageAvatar = {src: string; trimBeforeS: number; start: AvatarPlace; moves: AvatarMove[];
+  exit?: AvatarExit; box?: AvatarBox; quick?: AvatarQuick};
 export type StageProps = {durationInFrames: number; fps: number; width: number; height: number;
-  avatar: {src: string; trimBeforeS: number; start: AvatarPlace; moves: AvatarMove[]; exit?: AvatarExit;
-    box?: AvatarBox; quick?: AvatarQuick};
+  avatar?: StageAvatar | null;     // none: a layer of the stage without him (a card alone, the final's layers)
   backdrop?: {src: string; until: number; from?: number};   // a full-frame picture behind everything, from..until
   checkerUntil?: number;           // the checkerboard shows until this time; the stage is transparent after
   fadeInS?: number;                // the whole stage fades in over this (the outro's dissolve, baked in)
   fadeInAt?: number;               // from this time (0 by default); nothing of the stage shows before it
   card?: StageCard; chapter?: StageChapter; subscribe?: StageSubscribe; url?: StageUrl;
-  series?: SeriesCardLayer;        // R242, R243: the series card, over the avatar
+  series?: SeriesLayer;            // R242, R243: the series card (its chosen design), over the avatar
+  asides?: StageAside[];           // R294: the intro's opening pop-ups on what its line names, beside the avatar
   subscribeAnim?: SubscribeLayer;  // R242, R243: the Remotion subscribe animation (replaces R232's original)
 };
 
@@ -84,6 +95,41 @@ const Icon: React.FC<{name: TablerName; size: number; color: string; fill?: stri
   </svg>
 );
 
+// R294 (David's I1, Redshift round 1): in the intro's opening stretch, a small pop-up beside the avatar on what the line
+// names (an airplane at "flights", a weather cloud at "weather"): an oval plate in the panel's colour, popping in on its
+// word with the asides' pop (MOTION.pop, as Aside.tsx), its icon's strokes drawing in as it settles, then a fade and a
+// small shrink out over outS by t1. cx, cy: the plate's centre, frame px; size its height.
+// With `art` the stage draws that piece instead (R318, R332; OpeningArt.tsx), its `files` in the public folder.
+export type StageAside = {icon: TablerName; t0: number; t1: number; outS: number; cx: number; cy: number; size: number;
+  variant: Variant; art?: OpeningArtName; files?: Record<string, string>; w?: number; h?: number};
+
+const AsidePop: React.FC<{a: StageAside; t: number}> = ({a, t}) => {
+  if (t < a.t0 || t >= a.t1) {
+    return null;
+  }
+  const L = look(a.variant);
+  const d = MOTION.pop.durationS, peak = MOTION.pop.peakScale;
+  const up = prog(t, a.t0, d * 0.57), settle = prog(t, a.t0 + d * 0.57, d * 0.43);
+  const out = prog(t, a.t1 - a.outS, a.outS);
+  const scale = (0.3 + (peak - 0.3) * up - (peak - 1) * settle) * (1 - 0.08 * out);
+  const h = a.size, w = a.size * 1.18;
+  const len = 120;                                         // longer than any Tabler path on its 24 px grid
+  const drawn = prog(t, a.t0 + d * 0.35, 0.55);
+  return (
+    <div style={{position: 'absolute', left: a.cx - w / 2, top: a.cy - h / 2, width: w, height: h,
+      opacity: Math.min(1, up * 2.5) * (1 - out), transform: `scale(${scale})`, borderRadius: '50%',
+      background: rgba(L.panel, L.panelOpacity), border: `4px solid ${L.rule}`, boxSizing: 'border-box',
+      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+      <svg width={h * 0.58} height={h * 0.58} viewBox="0 0 24 24" style={{overflow: 'visible'}}>
+        {TABLER[a.icon].map((dd, i) => (
+          <path key={i} d={dd} fill="none" stroke={ACCENT} strokeWidth={1.7} strokeLinecap="round"
+            strokeLinejoin="round" strokeDasharray={len} strokeDashoffset={len * (1 - drawn)} />
+        ))}
+      </svg>
+    </div>
+  );
+};
+
 // Linear progress, for the box's shrink and growth (David's ep04: a linear 0.6 s shrink; K6's camera moves too).
 const lin = (t: number, start: number, dur: number) =>
   dur <= 0 ? (t >= start ? 1 : 0) : Math.min(1, Math.max(0, (t - start) / dur));
@@ -94,7 +140,7 @@ const lin = (t: number, start: number, dur: number) =>
 // never runs past the frame's edge: an ellipse larger than the frame had cut it flat, the visual review of round 5);
 // settled, the oval is a w x h ellipse on screen with a featherPx soft edge. fullShiftX moves the avatar alone (not
 // its background, which must stay registered with the stage's own B1) sideways at full frame, to make room.
-const BoxAvatar: React.FC<{a: StageProps['avatar']; t: number}> = ({a, t}) => {
+const BoxAvatar: React.FC<{a: StageAvatar; t: number}> = ({a, t}) => {
   const {fps, width: W, height: H} = useVideoConfig();
   const b = a.box as AvatarBox;
   let p = a.start === 'box' ? 1 : 0;
@@ -166,7 +212,7 @@ const affine = (m: Affine): React.CSSProperties => ({position: 'absolute', left:
   transform: `translate(${m[1]}px, ${m[2]}px) scale(${m[0]})`});
 
 // Where the moves have the avatar at t: the settled place before the next move, or a move under way (from, to, p).
-export const quickState = (a: StageProps['avatar'], t: number) => {
+export const quickState = (a: StageAvatar, t: number) => {
   let from: AvatarPlace = a.start;
   for (const m of [...a.moves].sort((x, y) => x.at - y.at)) {
     if (t < m.at) {
@@ -181,7 +227,11 @@ export const quickState = (a: StageProps['avatar'], t: number) => {
   return {from, to: from, p: 1, wide: false};
 };
 
-const QuickAvatar: React.FC<{a: StageProps['avatar']; t: number}> = ({a, t}) => {
+// The avatar's picture: HeyGen's transparent render, or (R245's still, R252) the still's own PNG, so a move rendered
+// for the final shows the very picture its Premiere layer does.
+const isPicture = (src: string) => /\.(png|jpe?g|webp)$/i.test(src);
+
+const QuickAvatar: React.FC<{a: StageAvatar; t: number}> = ({a, t}) => {
   const {fps, width: W, height: H} = useVideoConfig();
   const q = a.quick as AvatarQuick;
   const s = quickState(a, t);
@@ -227,17 +277,23 @@ const QuickAvatar: React.FC<{a: StageProps['avatar']; t: number}> = ({a, t}) => 
   // an exit fades the whole pose out (R237: an intro render that carries the box's first stay fades out with the box's
   // own FADE_S at the stay's end, the first main-body render fading in elsewhere)
   const opacity = a.exit ? 1 - lin(t, a.exit.at, a.exit.dur) : 1;
+  if (a.exit && t >= a.exit.at + a.exit.dur) {
+    // gone (opacity 0): nothing drawn, so no frame is asked of the render after its exit; an intro render made
+    // without its carried line (R565's hand-over, job FC1) ends soon after it, while the clip runs on
+    return null;
+  }
   return (
     <AbsoluteFill style={{...clip, opacity}}>
       {boxed ? <Img src={staticFile(q.room)} style={{...affine(pose.room), width: W, height: H}} /> : null}
       <div style={{...affine(pose.avatar), width: W, height: H}}>
-        <OffthreadVideo src={staticFile(a.src)} transparent muted trimBefore={Math.round(a.trimBeforeS * fps)} />
+        {isPicture(a.src) ? <Img src={staticFile(a.src)} style={{position: 'absolute', width: W, height: H}} /> :
+          <OffthreadVideo src={staticFile(a.src)} transparent muted trimBefore={Math.round(a.trimBeforeS * fps)} />}
       </div>
     </AbsoluteFill>
   );
 };
 
-const Avatar: React.FC<{a: StageProps['avatar']; t: number}> = ({a, t}) => {
+const Avatar: React.FC<{a: StageAvatar; t: number}> = ({a, t}) => {
   const {fps} = useVideoConfig();
   if (a.quick) {
     return <QuickAvatar a={a} t={t} />;
@@ -288,6 +344,9 @@ const RoadCard: React.FC<{c: StageCard; t: number}> = ({c, t}) => {
   const ex = c.expand ? prog(t, c.expand.at, c.expand.dur) : 0;
   const content = 1 - Math.min(1, ex * 2.5);               // the rows fade out as the panel starts to grow
   const b = {x: lerp(c.box.x, 0, ex), y: lerp(c.box.y, 0, ex), w: lerp(c.box.w, width, ex), h: lerp(c.box.h, height, ex)};
+  const k = c.k ?? 1;
+  const pic = c.picture;
+  const picP = pic ? prog(t, Math.min(...c.rows.map((r) => r.at)), 0.4) : 0;   // with the rows
   let part = 0;
   return (
     <div style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, opacity: inP * out,
@@ -301,20 +360,20 @@ const RoadCard: React.FC<{c: StageCard; t: number}> = ({c, t}) => {
           if (r.level === 0) {
             part += 1;
             return (
-              <div key={i} style={{display: 'flex', alignItems: 'center', gap: 22, height: ROW_H[0], opacity: p,
-                transform: `translateY(${(1 - p) * MOTION.risePx}px)`, marginTop: i ? 10 : 0}}>
-                <div style={{...FONT.heading, width: CHIP, height: CHIP, borderRadius: CHIP / 2, flex: 'none',
-                  background: L.chip, color: L.chipText, fontSize: CHIP_DIGIT, lineHeight: `${CHIP}px`,
-                  textAlign: 'center', boxShadow: tick > 0 ? `0 0 0 ${RING * tick}px ${ACCENT}` : 'none'}}>{part}</div>
-                <div style={{...FONT.heading, fontSize: SIZE.heading, lineHeight: lh(SIZE.heading), color: L.heading,
+              <div key={i} style={{display: 'flex', alignItems: 'center', gap: 22 * k, height: ROW_H[0] * k, opacity: p,
+                transform: `translateY(${(1 - p) * MOTION.risePx}px)`, marginTop: i ? 10 * k : 0}}>
+                <div style={{...FONT.heading, width: CHIP * k, height: CHIP * k, borderRadius: (CHIP * k) / 2, flex: 'none',
+                  background: L.chip, color: L.chipText, fontSize: CHIP_DIGIT * k, lineHeight: `${CHIP * k}px`,
+                  textAlign: 'center', boxShadow: tick > 0 ? `0 0 0 ${RING * k * tick}px ${ACCENT}` : 'none'}}>{part}</div>
+                <div style={{...FONT.heading, fontSize: SIZE.heading * k, lineHeight: lh(SIZE.heading * k), color: L.heading,
                   whiteSpace: 'nowrap'}}>{r.text}</div>
               </div>
             );
           }
           return (
-            <div key={i} style={{display: 'flex', alignItems: 'center', gap: 22, height: ROW_H[1], paddingLeft: 86,
+            <div key={i} style={{display: 'flex', alignItems: 'center', gap: 22 * k, height: ROW_H[1] * k, paddingLeft: 86 * k,
               opacity: p, transform: `translateX(${(1 - p) * -14}px)`}}>
-              <svg width={BOX} height={BOX} viewBox="0 0 24 24" style={{flex: 'none', overflow: 'visible'}}>
+              <svg width={BOX * k} height={BOX * k} viewBox="0 0 24 24" style={{flex: 'none', overflow: 'visible'}}>
                 <rect x={3} y={3} width={18} height={18} rx={3.5} fill={rgba(L.well, 0.9)}
                   stroke={tick > 0 ? L.rule : L.muted} strokeWidth={2} />
                 {tick > 0 && (
@@ -323,19 +382,29 @@ const RoadCard: React.FC<{c: StageCard; t: number}> = ({c, t}) => {
                     strokeDashoffset={1 - tick} />
                 )}
               </svg>
-              <div style={{...FONT.body, fontSize: SIZE.body, lineHeight: lh(SIZE.body), color: L.body,
+              <div style={{...FONT.body, fontSize: SIZE.body * k, lineHeight: lh(SIZE.body * k), color: L.body,
                 whiteSpace: 'nowrap'}}>{r.text}</div>
             </div>
           );
         })}
       </div>
+      {pic && (
+        // the finished chart stamped into the card: a soft shadow under it, a thin light rim, and a bevel over its
+        // edge (light top and left, dark bottom and right), as the outro sheet's layout B and C (2026-11-07)
+        <div style={{position: 'absolute', left: pic.box.x - c.box.x, top: pic.box.y - c.box.y, width: pic.box.w,
+          height: pic.box.h, opacity: picP * content, transform: `translateY(${(1 - picP) * MOTION.risePx}px)`,
+          boxShadow: '0 0 0 2px rgba(214, 180, 140, 0.8), 6px 8px 18px rgba(0, 0, 0, 0.6)'}}>
+          <Img src={staticFile(pic.src)} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: '100%'}} />
+          <div style={{position: 'absolute', inset: 0, boxShadow:
+            'inset 5px 5px 4px -1px rgba(255, 240, 220, 0.55), inset -5px -5px 4px -1px rgba(30, 15, 5, 0.6)'}} />
+        </div>
+      )}
     </div>
   );
 };
 
-// The subscribe card (R209): it re-creates the look of a Motion Array card David licensed; no Motion Array file is
-// included (THIRD_PARTY.md). A vertical bar, the bell and the thumbs-up, and "Thanks for watching!" sliding out
-// from behind the bar; a hand clicks the bell on "subscribe" and the thumb on
+// The subscribe card (R209), rebuilt from David's Motion Array card: a vertical bar, the bell and the thumbs-up, and
+// "Thanks for watching!" sliding out from behind the bar; a hand clicks the bell on "subscribe" and the thumb on
 // "thumbs". On an opaque panel (G7), so its text keeps 7:1 over any background. 'red': the old card's YouTube red
 // bar on YouTube's dark grey; 'brand': the brand brown with the gold, the bar in the one accent (a shape, G9).
 const SUB_TEXT = 64;            // a heading (G3: 60 at least); the card keeps inside title-safe (G15)
@@ -436,8 +505,9 @@ export const AvatarStage: React.FC<StageProps> = (p) => {
           </AbsoluteFill>
         </Sequence>
       ) : null}
-      <Avatar a={p.avatar} t={t} />
-      {p.series ? <SeriesCard o={p.series} /> : null}
+      {p.avatar ? <Avatar a={p.avatar} t={t} /> : null}
+      {p.series ? <SeriesChoice o={p.series} /> : null}
+      {(p.asides ?? []).map((a, i) => (a.art ? <OpeningArt key={i} a={a as OpeningArtAside} t={t} /> : <AsidePop key={i} a={a} t={t} />))}
       {p.subscribeAnim ? <SubscribeAnim o={p.subscribeAnim} /> : null}
       {p.subscribe ? <SubscribeCard s={p.subscribe} t={t} /> : null}
       {p.url && t >= p.url.t0 ? <UrlWriteOn u={p.url} t={t} /> : null}

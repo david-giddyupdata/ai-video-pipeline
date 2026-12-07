@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 REMOTION = ROOT / "remotion"
 SCRATCH = Path("G:/aidv_scratch/remotion_ctas") if Path("G:/").exists() else None
 
+from pipeline.edit import cta as ctas  # noqa: E402  (the series card's design, timing and moments: one copy)
 from pipeline.edit.cta import COMPOSITIONS as COMP, TEXT_BOX, VARIANTS  # noqa: E402  (one copy)
 NAMES = {"classic": "A: close copy", "brand": "B: brand colours", "pill": "C: compact pill", "soft": "D: soft motion"}
 # One copy of the pieces' timing and placement, shared with remotion/src/overlays (SeriesCard.tsx, SubscribeCta.tsx)
@@ -106,7 +107,7 @@ def pieces(si, only):
         moments = [(t0 + x, f"in +{x:.2f} s") for x in taus] + \
                   [(layer["t1"] - x, f"out -{x:.2f} s") for x in (1.3, 1.0, 0.8, 0.6, 0.45)]
         out["card"] = {"kind": "series", "layer": layer, "win": CARD_WIN, "stage": "intro", "moments": moments,
-                       "sounds": [(t0 + CTA["series"]["whooshAtS"], "whoosh")],         # S9 (seriesCardMoments)
+                       "sounds": ctas.series_moments(layer),        # S9 (seriesCardMoments; its design's whoosh)
                        "check_at": [t0 + 0.6, t0 + 1.0, t0 + 2.0, t0 + 3.0]}
     if any(v in only for v in VARIANTS):
         tm = subscribe_times(outro_words(si["plan"]))
@@ -132,6 +133,11 @@ def preview_props(si, p):
              "stage": st, "captions": si["cues"][p["stage"]]}
     props["series" if p["kind"] == "series" else "subscribe"] = p["layer"]
     return props
+
+
+def series_comp(layer):
+    """The composition that draws the series layer alone: its design's (SeriesCard unless the layer names another)."""
+    return layer.get("composition", ctas.SERIES_DEFAULT)
 
 
 def alone_props(si, p, dur_frames):
@@ -229,7 +235,8 @@ def cmd_render(a):
             if p["kind"] == "series":
                 lay = {**p["layer"], "t0": 0.0, "t1": SERIES_SPAN_S}
                 n = round(SERIES_SPAN_S * fps)
-                cj.append({"key": f"clip_{k}", "id": "SeriesCard", "props": {**alone_props(si, p, n), "layer": lay},
+                cj.append({"key": f"clip_{k}", "id": series_comp(p["layer"]),
+                           "props": {**alone_props(si, p, n), "layer": lay},
                            "stills": [], "clip": {"a": 0, "b": n - 1, "out": str(out / "clips" / "series_card.mov"),
                                                   "codec": "prores"}})
             else:
@@ -287,7 +294,7 @@ def cmd_check(a):
         for t in p["check_at"]:
             f = round(t * fps)
             st = si[p["stage"]]
-            comp = "SeriesCard" if p["kind"] == "series" else COMP[k]
+            comp = series_comp(p["layer"]) if p["kind"] == "series" else COMP[k]
             props = {**preview_props(si, p), "captions": []}         # the piece's own text only
             jobs.append({"key": f"comp_{k}_{f}", "id": "CtaPreview", "props": props,
                          "stills": [{"frame": f, "out": str(cdir / f"{k}_{f:05d}_comp.png")}], "clip": None})
@@ -306,7 +313,7 @@ def cmd_check(a):
             # the card's entrance and exit: its body fills in behind the title on purpose, so the see-through findings
             # there are the motion's (as the stage's "transients"); the ratio is still measured
             L = p["layer"]
-            transient = p["kind"] == "series" and min(t - L["t0"], L["t1"] - t) < CTA["series"]["settledS"]
+            transient = p["kind"] == "series" and min(t - L["t0"], L["t1"] - t) < ctas.series_design(L)["settledS"]
             con = checks.text_contrast(comp, alpha, t, f"{k} ", words)
             fl += [{**x, "exempt": exempt or ("transient" if transient and "see-through" in x["what"] else False)}
                    for x in con]
@@ -401,10 +408,15 @@ def face_clearance(si, p, public):
     from PIL import Image, ImageFilter
     st = si["intro"]
     L = p["layer"]
-    a0, a1 = L["t0"] + CTA["series"]["drawnFromS"], L["t1"] - CTA["series"]["drawnFromS"]   # all it draws
+    a0, a1 = ctas.series_shown(L)                       # all it draws (its design's span)
     av = st["avatar"]
-    if av["start"] != "full" or any(m["at"] < a1 for m in av["moves"]):
+    if av["start"] not in ("full", "left") or any(m["at"] < a1 for m in av["moves"]):
         raise SystemExit("the face check reads the render full frame and still: the avatar moves while the card shows")
+    pose = None
+    if av["start"] == "left":                           # R612's side layout (job FD, 2026-11-16): he starts in the left
+        from pipeline.edit import stage                 # third and stays there while the card shows, so the face is
+        pose = stage.quick_pose(av["quick"], "left", st["width"], st["height"])["avatar"]   # measured where that pose
+        #                                                 draws it (scale and shift), not full frame
     src = public / av["src"]
     U = None
     with tempfile.TemporaryDirectory(dir=SCRATCH) as td:
@@ -430,6 +442,8 @@ def face_clearance(si, p, public):
     b = L["box"]
     x0, y0, x1, y1 = b["x"], b["y"], b["x"] + b["w"] - 1, b["y"] + b["h"] - 1
     ys, xs = np.nonzero(U)
+    if pose is not None:                                # (k, tx, ty): the left third's pose, as AvatarStage draws it
+        xs, ys = np.rint(xs * pose[0] + pose[1]).astype(int), np.rint(ys * pose[0] + pose[2]).astype(int)
     d = np.maximum(np.maximum(np.maximum(x0 - xs, xs - x1), 0), np.maximum(np.maximum(y0 - ys, ys - y1), 0))
     k = int(d.argmin())
     return {"frames_s": [round(a0, 2), round(a1, 2)], "card": [x0, y0, x1, y1], "gap_px": int(d[k]),

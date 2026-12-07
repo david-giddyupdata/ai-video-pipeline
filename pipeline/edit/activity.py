@@ -39,6 +39,14 @@ def peak(act, fps, s0, s1):
     return float(act[i0:i1].max()) if i1 > i0 else 0.0
 
 
+def first_active(act, fps, s0, s1, min_pct):
+    """The source time of the first frame change above min_pct between s0 and s1, or None (last_active's twin: when
+    what an action brought up first shows, C2)."""
+    i0, i1 = max(0, int(s0 * fps)), min(len(act), int(round(s1 * fps)))
+    hits = np.nonzero(act[i0:i1] > min_pct)[0]
+    return None if not len(hits) else (i0 + int(hits[0]) + 1) / fps
+
+
 def last_active(act, fps, s0, s1, min_pct):
     """The source time of the last frame change above min_pct between s0 and s1, or None."""
     i0, i1 = max(0, int(s0 * fps)), min(len(act), int(round(s1 * fps)))

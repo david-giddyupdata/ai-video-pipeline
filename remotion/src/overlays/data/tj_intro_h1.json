@@ -1,0 +1,320 @@
+{
+"_note": "R2A H1 (02-C's intro, the 2026-11-07 batch): research/overlay_build/tj1_intros/R2A/blender/h1_grid.py's render timeline (segments, each tile's land and wave frame, its settled top centre in panel px) and the numbers' ink (scripts/remotion_data.py). TjIntrosR2A.tsx reads it.",
+"segments": {
+"drop": [
+1,
+18
+],
+"wave": [
+19,
+34
+],
+"lift": [
+35,
+48
+]
+},
+"panel": [
+590,
+490
+],
+"resolution": [
+590,
+490
+],
+"cols": [
+"Central",
+"East",
+"West",
+"Other"
+],
+"rows": [
+"AA",
+"B6",
+"DL",
+"EV",
+"WN"
+],
+"colX": [
+149,
+271,
+393,
+515
+],
+"rowY": [
+115,
+193,
+271,
+349,
+427
+],
+"b6": 1,
+"tiles": [
+{
+"r": 0,
+"c": 0,
+"v": 17.56,
+"color": "#a23924",
+"land": 9,
+"wave": 19,
+"x": 149.0,
+"y": 115.0,
+"label": "17.56",
+"ink": "#f8f6f3",
+"contrast": 6.19,
+"grey_contrast": 7.67
+},
+{
+"r": 0,
+"c": 1,
+"v": 14.64,
+"color": "#b94723",
+"land": 10,
+"wave": 20,
+"x": 271.0,
+"y": 115.0,
+"label": "14.64",
+"ink": "#f8f6f3",
+"contrast": 4.88,
+"grey_contrast": 7.67
+},
+{
+"r": 0,
+"c": 2,
+"v": 14.04,
+"color": "#be4a22",
+"land": 11,
+"wave": 21,
+"x": 393.0,
+"y": 115.0,
+"label": "14.04",
+"ink": "#f8f6f3",
+"contrast": 4.64,
+"grey_contrast": 7.67
+},
+{
+"r": 0,
+"c": 3,
+"v": 9.1,
+"color": "#df6b27",
+"land": 13,
+"wave": 22,
+"x": 515.0,
+"y": 115.0,
+"label": "9.10",
+"ink": "#1e1008",
+"contrast": 5.53,
+"grey_contrast": 7.67
+},
+{
+"r": 1,
+"c": 0,
+"v": 14.95,
+"color": "#b74624",
+"land": 10,
+"wave": 20,
+"x": 149.0,
+"y": 193.0,
+"label": "14.95",
+"ink": "#f8f6f3",
+"contrast": 4.97,
+"grey_contrast": 7.67
+},
+{
+"r": 1,
+"c": 1,
+"v": 15.39,
+"color": "#b44323",
+"land": 11,
+"wave": 21,
+"x": 271.0,
+"y": 193.0,
+"label": "15.39",
+"ink": "#f8f6f3",
+"contrast": 5.17,
+"grey_contrast": 7.67
+},
+{
+"r": 1,
+"c": 2,
+"v": 16.98,
+"color": "#a63c23",
+"land": 13,
+"wave": 22,
+"x": 393.0,
+"y": 193.0,
+"label": "16.98",
+"ink": "#f8f6f3",
+"contrast": 5.91,
+"grey_contrast": 7.67
+},
+{
+"r": 1,
+"c": 3,
+"v": 19.4,
+"color": "#973322",
+"land": 14,
+"wave": 23,
+"x": 515.0,
+"y": 193.0,
+"label": "19.40",
+"ink": "#f8f6f3",
+"contrast": 6.92,
+"grey_contrast": 7.67
+},
+{
+"r": 2,
+"c": 0,
+"v": 7.0,
+"color": "#e78234",
+"land": 11,
+"wave": 21,
+"x": 149.0,
+"y": 271.0,
+"label": "7.00",
+"ink": "#1e1008",
+"contrast": 6.74,
+"grey_contrast": 7.67
+},
+{
+"r": 2,
+"c": 1,
+"v": 7.16,
+"color": "#e78033",
+"land": 13,
+"wave": 22,
+"x": 271.0,
+"y": 271.0,
+"label": "7.16",
+"ink": "#1e1008",
+"contrast": 6.65,
+"grey_contrast": 7.67
+},
+{
+"r": 2,
+"c": 2,
+"v": 7.29,
+"color": "#e67f32",
+"land": 14,
+"wave": 23,
+"x": 393.0,
+"y": 271.0,
+"label": "7.29",
+"ink": "#1e1008",
+"contrast": 6.57,
+"grey_contrast": 7.67
+},
+{
+"r": 2,
+"c": 3,
+"v": 10.15,
+"color": "#db6124",
+"land": 15,
+"wave": 24,
+"x": 515.0,
+"y": 271.0,
+"label": "10.15",
+"ink": "#1e1008",
+"contrast": 5.07,
+"grey_contrast": 7.67
+},
+{
+"r": 3,
+"c": 0,
+"v": -2.21,
+"color": "#a0cade",
+"land": 13,
+"wave": 22,
+"x": 149.0,
+"y": 349.0,
+"label": "-2.21",
+"ink": "#1e1008",
+"contrast": 10.59,
+"grey_contrast": 7.67
+},
+{
+"r": 3,
+"c": 1,
+"v": 1.78,
+"color": "#f2bc79",
+"land": 14,
+"wave": 23,
+"x": 271.0,
+"y": 349.0,
+"label": "1.78",
+"ink": "#1e1008",
+"contrast": 10.81,
+"grey_contrast": 7.67
+},
+{
+"r": 3,
+"c": 2,
+"v": 3.44,
+"color": "#f3ac58",
+"land": 15,
+"wave": 24,
+"x": 393.0,
+"y": 349.0,
+"label": "3.44",
+"ink": "#1e1008",
+"contrast": 9.58,
+"grey_contrast": 7.67
+},
+{
+"r": 4,
+"c": 0,
+"v": 11.97,
+"color": "#cf5523",
+"land": 14,
+"wave": 23,
+"x": 149.0,
+"y": 427.0,
+"label": "11.97",
+"ink": "#1e1008",
+"contrast": 4.39,
+"grey_contrast": 7.67
+},
+{
+"r": 4,
+"c": 1,
+"v": 12.59,
+"color": "#ca5223",
+"land": 15,
+"wave": 24,
+"x": 271.0,
+"y": 427.0,
+"label": "12.59",
+"ink": "#1e1008",
+"contrast": 4.19,
+"grey_contrast": 7.67
+},
+{
+"r": 4,
+"c": 2,
+"v": 11.12,
+"color": "#d65a24",
+"land": 16,
+"wave": 25,
+"x": 393.0,
+"y": 427.0,
+"label": "11.12",
+"ink": "#1e1008",
+"contrast": 4.72,
+"grey_contrast": 7.67
+},
+{
+"r": 4,
+"c": 3,
+"v": 6.08,
+"color": "#eb8e3a",
+"land": 17,
+"wave": 26,
+"x": 515.0,
+"y": 427.0,
+"label": "6.08",
+"ink": "#1e1008",
+"contrast": 7.47,
+"grey_contrast": 7.67
+}
+]
+}

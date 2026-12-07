@@ -4,7 +4,7 @@
 
 1. Copies runs/csc13_test_20261012 to runs/_scratch_csc13_<tag>/csc13_test_20261012. The copy keeps the run folder's
    own name, so the plan's run_id, the sequence names and their uuids come out as in the original. raw.mp4 is
-   hard-linked (it is only ever read); the export rounds (premiere*/) and the line check's images are left out;
+   hard-linked (it is only ever read); the export rounds (layers*/, premiere*/) and the line check's images are left out;
    everything else is copied, so nothing in the original is written. An existing scratch folder of that tag is
    replaced.
 2. Re-plans it: python -m pipeline.edit.plan <copy> exercises/build_an_interactive_dashboard/steps_csc13.json
@@ -61,7 +61,7 @@ def make_copy(tag):
     copy = base / RUN.name
     copy.mkdir(parents=True)
     for p in RUN.iterdir():
-        if p.name.startswith("premiere") or p.name in SKIP_TOP:
+        if p.name.startswith(("layers", "premiere")) or p.name in SKIP_TOP:   # a round, under either name (R327)
             continue
         dst = copy / p.name
         if p.name == "raw.mp4":

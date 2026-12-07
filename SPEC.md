@@ -1,8 +1,8 @@
 # AI-Driven Training Video Pipeline: Specification
 
 Design and file formats. Behaviour David decided lives in `RULES.md` and is cited here as R#; numbers live in
-`exercises/<ex>/edit_settings.json`. Status and next steps are in `PLAN.md` (not published). Restructured
-2026-10-06: section numbers are unchanged because the code cites them.
+`exercises/<ex>/edit_settings.json`. Status and next steps are in `PLAN.md`. Restructured 2026-10-06: section numbers
+are unchanged because the code cites them.
 
 ## 1. Purpose and scope
 
@@ -142,7 +142,7 @@ locators come from `_work/teach/dashboard.py` and `cs.py`. The Send button's sel
   "version": 1,
   "source_doc": "Exercises/Build_an_Interactive_Dashboard.docx",
   "audience": "public",
-  "variables": { "repo": "<YOUR_GITHUB_ACCOUNT>/my-agentic-workshop-take01", "codespace_name": "@runtime" },
+  "variables": { "repo": "<YOUR_GITHUB_ACCOUNT>/<YOUR_REPO>", "codespace_name": "@runtime" },
   "steps": [
     {
       "id": "p2.07a", "manual_step": 7, "part": 2, "segment": "scripted",
@@ -219,7 +219,7 @@ versions and the narration profile. Events carry `t_mono`, `t_wall`, `step_id`, 
 ### 5.2 Worked example: the log for `p2.08b` and the start of `p2.09`
 
 ```jsonl
-{"record":"header","run_id":"dashboard_20261012_take01","exercise":"build_an_interactive_dashboard","steps_version":1,"steps_sha256":"3f9c…","started_wall":"2026-10-12T14:02:11.204-05:00","variables":{"repo":"<YOUR_GITHUB_ACCOUNT>/my-agentic-workshop-take01","codespace_name":"<CODESPACE_NAME>"},"machine":{"windows_scaling_pct":100,"capture_monitor":"DISPLAY1","monitor_px":{"w":1920,"h":1080}},"browser":{"channel":"msedge","version":"141.0.3537.57","viewport_css":{"w":1536,"h":778},"device_scale_factor":1.25,"browser_zoom_pct":125,"tab_layout":"top"},"captures":[{"id":"obs","method":"obs","file":"raw/obs.mkv","source":"screen:DISPLAY1","geometry":{"calibration":"sync_marker","viewport_origin_px":{"x":0,"y":107},"px_per_css":1.25,"video_px":{"w":1920,"h":1080},"fps":60},"sync":{"start_marker_t_mono":0.0,"end_marker_t_mono":2710.4,"start_marker_video_s":null,"end_marker_video_s":null}},{"id":"ide_cast","method":"page_screencast","file":"raw/ide.webm","source":"tab:ide","geometry":{"calibration":"sync_marker","viewport_origin_px":{"x":0,"y":0},"px_per_css":1.25,"video_px":{"w":1920,"h":972},"fps":30}}],"tools":{"python":"3.14.0","playwright":"1.63.0","obs":"32.0.1","obs_websocket":"5.6.2","edge":"141.0.3537.57"},"narration_profile":"a41be0c2…"}
+{"record":"header","run_id":"dashboard_20261012_take01","exercise":"build_an_interactive_dashboard","steps_version":1,"steps_sha256":"3f9c…","started_wall":"2026-10-12T14:02:11.204-05:00","variables":{"repo":"<YOUR_GITHUB_ACCOUNT>/<YOUR_REPO>","codespace_name":"<CODESPACE_NAME>"},"machine":{"windows_scaling_pct":100,"capture_monitor":"DISPLAY1","monitor_px":{"w":1920,"h":1080}},"browser":{"channel":"msedge","version":"141.0.3537.57","viewport_css":{"w":1536,"h":778},"device_scale_factor":1.25,"browser_zoom_pct":125,"tab_layout":"top"},"captures":[{"id":"obs","method":"obs","file":"raw/obs.mkv","source":"screen:DISPLAY1","geometry":{"calibration":"sync_marker","viewport_origin_px":{"x":0,"y":107},"px_per_css":1.25,"video_px":{"w":1920,"h":1080},"fps":60},"sync":{"start_marker_t_mono":0.0,"end_marker_t_mono":2710.4,"start_marker_video_s":null,"end_marker_video_s":null}},{"id":"ide_cast","method":"page_screencast","file":"raw/ide.webm","source":"tab:ide","geometry":{"calibration":"sync_marker","viewport_origin_px":{"x":0,"y":0},"px_per_css":1.25,"video_px":{"w":1920,"h":972},"fps":30}}],"tools":{"python":"3.14.0","playwright":"1.63.0","obs":"32.0.1","obs_websocket":"5.6.2","edge":"141.0.3537.57"},"narration_profile":"a41be0c2…"}
 {"record":"event","t_mono":412.310,"t_wall":"2026-10-12T14:09:03.514-05:00","step_id":"p2.08b","phase":"step_start","action":"click","tab":"ide","url_host":"<CODESPACE_NAME>.github.dev","target_css_box":null,"frame_chain":[],"line_id":"dash.p2.08b","result":null,"detail":{"narration_len_s":0.92,"cue_offset_s":0.08}}
 {"record":"event","t_mono":412.318,"t_wall":"2026-10-12T14:09:03.522-05:00","step_id":"p2.08b","phase":"cursor_move_start","action":"click","tab":"ide","url_host":"<CODESPACE_NAME>.github.dev","target_css_box":{"x":1490.0,"y":807.5,"width":24.0,"height":24.0},"frame_chain":["main","iframe.webview","iframe#active-frame"],"line_id":"dash.p2.08b","result":null,"detail":{"from_css":{"x":1180,"y":760}}}
 {"record":"event","t_mono":412.851,"t_wall":"2026-10-12T14:09:04.055-05:00","step_id":"p2.08b","phase":"cursor_arrive","action":"click","tab":"ide","url_host":"<CODESPACE_NAME>.github.dev","target_css_box":{"x":1490.0,"y":807.5,"width":24.0,"height":24.0},"frame_chain":["main","iframe.webview","iframe#active-frame"],"line_id":"dash.p2.08b","result":null,"detail":null}
@@ -523,7 +523,7 @@ narration, captions, zoom, marks and privacy; steps with thumbnails; notes by ti
 copied as `privacy_decisions.json`; a phone view). `python -m pipeline.edit.final runs/<take> --approve` records David's
 approval for that exact plan; without `--approve` it renders `final/<take>_1080p.mp4` and refuses any other plan.
 
-**Premiere export** (R61): `pipeline/edit/premiere.py` writes `runs/<take>/premiere/` from `edit_plan.json`: a Final
+**Premiere export** (R61): `pipeline/edit/premiere.py` writes `runs/<take>/layers/` (R327; older runs `premiere/`) from `edit_plan.json`: a Final
 Cut Pro 7 XML (a top sequence with the camera on a nested source sequence, overview marks and narration), transparent
 ProRes 4444 clips rendered by the Remotion `OverlayClip` composition (`only: cursor | mark:<i>`), overview marks as
 native layers (rectangle images; Arrow01 with keys per stop), `captions.xml` (TTML, nine full-screen regions = the
@@ -589,9 +589,11 @@ because it needs no install. It uses the same patterns.
 
 - **Built (2026-10-06):** `pipeline/privacy/winocr.ps1` OCRs a folder of frames and returns word boxes.
   `pipeline/privacy/blur.py` blurs boxes over time spans in a finished video and never overwrites its input.
-- **Where Quick Sight shows an AWS account ID on screen:** the account dropdown (its "Username" can be the ID),
-  the S3 knowledge-base wizard's instance-account field, and the AWS console header. Steps that open these screens
-  should expect a finding.
+- **Where the AWS account ID showed up in David's published Quick Series:**
+  - The Quick account dropdown, where the "Username" is the ID.
+  - The S3 knowledge-base wizard: "Quick Suite instance account (ID)".
+  - The AWS console header: "My-AWS-Account (ID)".
+  Steps that open these screens should expect a finding.
 
 **The report** (`privacy_report.json`, also shown as markers on `timeline.html`):
 
@@ -607,7 +609,7 @@ that take's raw files once the final video is done. Keys and passwords: R4.
 
 ## 11. Reuse of workshop scripts
 
-Source folder: `<DOCUMENTS_DIR>\Learning-David-Pc\Workshops\2026-10-08_<CLIENT>\automation\`.
+Source folder: `<DOCUMENTS_DIR>\Learning-David-Pc\Workshops\2026-10-08_UT-MSTC\automation\`.
 Read-only (R1): files are copied into `pipeline/vendor/` with a provenance header.
 
 | Workshop file | What is reused | How |
@@ -628,11 +630,7 @@ Workshop lessons that carry over are in `GOTCHAS.md`.
 
 ## 12. Folder layout
 
-This is the private project's layout as planned on 2026-10-05, kept as written. The published copy differs: it
-adds `pipeline/ml/`, `pipeline/generated/`, `pipeline/publish/` and `tools/`, and has none of `author/`, `intro/`,
-`brand/`, `docs/`, `SESSION_HANDOFF.md`, `PLAN.md`, `schemas/edit_plan.schema.json` or `.claude/skills/`.
-
-`./` is a subfolder of the VideoProduction workspace (`D:\Videos`), so it already inherits that
+`D:\Videos\AIDrivenVideo\` is a subfolder of the VideoProduction workspace (`D:\Videos`), so it already inherits that
 workspace's hooks and steering. It needs no `projects.json` entry.
 
 ```

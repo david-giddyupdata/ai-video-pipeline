@@ -115,6 +115,7 @@ def to_prores(src, dst, start_s=None, dur_s=None, fix=True, premultiplied=1):
     ss = ["-ss", f"{start_s:.3f}"] if start_s else []
     t = ["-t", f"{dur_s:.3f}"] if dur_s else []
     part = Path(dst).with_name("_part_" + Path(dst).name)
+    part.parent.mkdir(parents=True, exist_ok=True)   # a pruned run has no graphics/ (R325 drill, 2026-11-20)
     enc = ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16", "-vendor", "apl0",
            "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"]
     if not fix:

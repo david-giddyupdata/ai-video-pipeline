@@ -1,14 +1,16 @@
 # How David writes narration (from the Quick Series, episodes 02–04)
 
-*Public copy: the sources below are not published; this file is the conclusion.*
-
 Sources: `02-QuickInterface01_narration.txt`, `03-QuickArch03_updated.srt`, `04CreateKnowledgeBaseScript.txt`, and the
 measured audio (`pacing.json`). Quotes are verbatim. This guide is for drafting pipeline narration (`steps.json`) that
 sounds like David, and for checking drafts before he reviews them.
 
+It records how the episodes sound. Where the house has since ruled, the rule wins and this file says so (R307): the
+writing rules themselves are VIDEO_RULES' W lines (W1 to W16), which the script writer reads with this file.
+
 ## 1. Shape of an episode
 
-Every episode uses the same frame:
+Every episode uses the same frame. The house's version is VIDEO_RULES W6 (no greeting before "In this video", R234;
+the intro's last line is the main body's first sentence, R205; one recap, R270):
 
 1. **Promise:** "In this video, we'll …" (one sentence on what we'll do).
 2. **Why it matters, and the risk of not knowing:** "That's powerful, but it's also easy to feel lost before you know
@@ -53,6 +55,8 @@ Adopted as R28; the cursor moves on the cue word (R23).
 
 ## 4. Definitions
 
+A definition gets its own sentence, never tucked mid-sentence (VIDEO_RULES W12, R256).
+
 - Pattern: **term → plain definition → when or why you'd use it.** "Spaces are collaborative workspaces for organizing
   knowledge around a team, project, or business domain."
 - Ties new terms to ones the audience knows: "QuickSight is a BI tool like Tableau or Microsoft Power BI, but …"
@@ -66,8 +70,9 @@ Adopted as R28; the cursor moves on the cue word (R23).
 
 - Says what is out of scope and moves on: "We are not reviewing Scenarios in this video series." / "We don't cover these
   in this video series."
-- Forward references: "In a future video we'll create a custom chat agent …" / "We'll talk about the manifests folder in
-  a future video."
+- Forward references ("In a future video we'll create a custom chat agent …" / "We'll talk about the manifests folder in
+  a future video.") are **not** used in pipeline scripts: a promise of a later video ages badly, and leaves the viewer
+  carrying a question (R257: S3's manifest is explained at the upload, not "later"; the briefs: no teasing).
 - Backward references: "Previously in this video series, we set up an S3 bucket …" / "the main web workspace we
   previously reviewed".
 - Dates claims: "as of this writing".
@@ -75,8 +80,9 @@ Adopted as R28; the cursor moves on the cue word (R23).
 ## 6. Dry asides: measured, back in use with overlays
 
 **R129 (David, 2026-10-14) replaces R65:** a little humor comes back, an occasional light aside carried by an overlay
-or a short motion graphic, as in the published episodes. How often and where is settled in the overlay plan (R130);
-until then, draft no asides. This section is the record of how the episodes did it.
+or a short motion graphic, as in the published episodes. Asides are drafted with the overlays, two or three
+attention grabbers a minute, each tied to what is said (VIDEO_RULES W7; R138, R294). This section is the record of
+how the episodes did it.
 
 
 - "Favorites is empty right now — a fittingly humble start."
@@ -105,7 +111,7 @@ the line ends, the click, then a page load. Close them in the narration with a c
 ## 7. Spoken text is written for the ear
 
 He respells literal values for the voice in the script itself:
-- "s3 colon slash slash my, hyphen, demo, hyphen, bucket" (a made-up bucket in this copy)
+- "s3 colon slash slash quicksweet, hyphen, class, hyphen 4 3 2 1"
 - "I'll enter 'QS, S3, Connection.'" (commas slow the voice between tokens)
 - "financial_documents slash, directory"
 

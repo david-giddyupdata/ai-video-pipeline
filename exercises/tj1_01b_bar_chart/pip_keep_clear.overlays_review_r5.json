@@ -1,0 +1,90 @@
+{
+ "about": "What the oval keeps clear of, written by Claude from the steps and the plan (tj1b_20261105_full_take04; tools/pip_lists.py). Times are seconds on the main body's plan; boxes recording px; the anchors re-derive them. Re-derived from overlays_review_r2 to overlays_review_r3 by tools/rederive_keep_clear.py (each time kept at its place against its narration line; anchors give the line). Re-derived from overlays_review_r3 to overlays_review_r5 by tools/rederive_keep_clear.py (each time kept at its place against its narration line; anchors give the line).",
+ "approved": "overlays_review_r5",
+ "items": [
+  {
+   "what": "the Data pane's fields being dragged",
+   "box_src": [
+    0,
+    360,
+    262,
+    630
+   ],
+   "t0": 0.929,
+   "t1": 32.313,
+   "anchors": {
+    "t0": {
+     "line": "tj1b.p1.01",
+     "in": 0.0003
+    },
+    "t1": {
+     "line": "tj1b.p1.05",
+     "in": 0.0003
+    }
+   }
+  },
+  {
+   "what": "the Columns and Rows shelves",
+   "box_src": [
+    585,
+    100,
+    1915,
+    180
+   ],
+   "t0": 11.385,
+   "t1": 85.551,
+   "anchors": {
+    "t0": {
+     "line": "tj1b.p1.02",
+     "in": 0.0003
+    },
+    "t1": {
+     "line": "tj1b.p2.06",
+     "after": 1.0003
+    }
+   }
+  },
+  {
+   "what": "the chart",
+   "box_src": [
+    585,
+    180,
+    1915,
+    1010
+   ],
+   "t0": 16.801,
+   "t1": 85.551,
+   "anchors": {
+    "t0": {
+     "line": "tj1b.p1.03",
+     "in": 0.0003
+    },
+    "t1": {
+     "line": "tj1b.p2.06",
+     "after": 1.0003
+    }
+   }
+  },
+  {
+   "what": "the Fit list and Sort Descending",
+   "box_src": [
+    620,
+    50,
+    1012,
+    200
+   ],
+   "t0": 46.089,
+   "t1": 71.911,
+   "anchors": {
+    "t0": {
+     "line": "tj1b.p2.01",
+     "in": 0.0003
+    },
+    "t1": {
+     "line": "tj1b.p2.05",
+     "in": 0.0003
+    }
+   }
+  }
+ ]
+}

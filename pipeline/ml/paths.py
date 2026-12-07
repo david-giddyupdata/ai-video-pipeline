@@ -38,7 +38,8 @@ def run(worker, job, timeout=3600):
         raise FileNotFoundError(f"the ML venv is missing: {VENV_PY} (research/huggingface/INSTALL_r1.md)")
     env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", U2NET_HOME=str(REMBG_HOME),
                PYTHONIOENCODING="utf-8")
-    with tempfile.TemporaryDirectory(prefix="aidv_ml_") as tmp:
+    from pipeline.ml.slots import slot              # at most slots.LIMITS of a kind at once on this PC (RAM)
+    with slot(worker), tempfile.TemporaryDirectory(prefix="aidv_ml_") as tmp:
         jp, rp = Path(tmp) / "job.json", Path(tmp) / "reply.json"
         jp.write_text(json.dumps(job), encoding="utf-8")
         res = subprocess.run([str(VENV_PY), "-I", str(WORKERS / f"{worker}.py"), str(jp), str(rp)],

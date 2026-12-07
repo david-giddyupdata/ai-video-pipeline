@@ -1,0 +1,2973 @@
+{
+ "_note": "Module 04's intro pieces (research/overlay_build/tj1_intros/R4/): each render's segments (frames), and the places TjIntrosR4.tsx draws its pills and labels, in the panel's pixels (590 x 460), from the render's <prefix>_timeline.json (its projected points, halved; labels 20 px under them). The review of 2026-11-10 (R541 to R544; research/overlay_build/tj1_intros/R5/): l1b and l1b_light (04-A's line straight on, for the dark and the light panel; \"swatches\" each set's green and blue for the pills) and s2 (04-C's bars straight on with four season pictures in the render; \"sort_ease_frames\" the sort's ease, \"pictures\" where each picture sits before and after it, for the record). The l1 and s1 entries stay for their frames, which stay in the library.",
+ "l1": {
+  "frames": "tj1_intro_04a_l1/l1",
+  "prefix": "l1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "draw": [
+    1,
+    36
+   ],
+   "fall": [
+    37,
+    54
+   ],
+   "trend": [
+    55,
+    72
+   ],
+   "continuous": [
+    73,
+    96
+   ],
+   "discrete": [
+    97,
+    120
+   ]
+  },
+  "pills": {
+   "continuous": [
+    350,
+    172
+   ],
+   "discrete": [
+    300,
+    298
+   ]
+  },
+  "labels": {
+   "2020": [
+    82.0,
+    393.1
+   ],
+   "2021": [
+    198.9,
+    390.1
+   ],
+   "2022": [
+    313.6,
+    387.1
+   ],
+   "2023": [
+    426.1,
+    384.1
+   ],
+   "2024": [
+    521.4,
+    381.7
+   ]
+  }
+ },
+ "a1": {
+  "frames": "tj1_intro_04b_a1/a1",
+  "prefix": "a1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "tangle": [
+    1,
+    36
+   ],
+   "stack": [
+    37,
+    66
+   ],
+   "sort": [
+    67,
+    96
+   ],
+   "bottom": [
+    97,
+    111
+   ]
+  },
+  "pills": {
+   "stacked": [
+    150,
+    135
+   ]
+  },
+  "labels": {
+   "Florida": [
+    120.5,
+    357.1
+   ],
+   "California": [
+    300.9,
+    344.9
+   ],
+   "Texas": [
+    476.9,
+    367.9
+   ]
+  }
+ },
+ "s1": {
+  "frames": "tj1_intro_04c_s1/s1b",
+  "prefix": "s1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "split": [
+    1,
+    30
+   ],
+   "bars": [
+    31,
+    54
+   ],
+   "storm": [
+    55,
+    78
+   ],
+   "sort": [
+    79,
+    102
+   ]
+  },
+  "pills": {
+   "season": [
+    452,
+    160
+   ]
+  },
+  "ribbon_years": {
+   "2021": [
+    131.0,
+    209.8
+   ],
+   "2022": [
+    295.9,
+    206.9
+   ],
+   "2023": [
+    454.1,
+    204.1
+   ]
+  },
+  "months_pre": [
+   [
+    79.2,
+    413.9
+   ],
+   [
+    119.5,
+    412.4
+   ],
+   [
+    159.5,
+    410.9
+   ],
+   [
+    199.1,
+    409.4
+   ],
+   [
+    238.3,
+    407.9
+   ],
+   [
+    277.1,
+    406.4
+   ],
+   [
+    315.6,
+    404.9
+   ],
+   [
+    353.6,
+    403.5
+   ],
+   [
+    391.4,
+    402.1
+   ],
+   [
+    428.7,
+    400.6
+   ],
+   [
+    465.7,
+    399.2
+   ],
+   [
+    502.4,
+    397.9
+   ]
+  ],
+  "months_post": [
+   [
+    277.1,
+    406.4
+   ],
+   [
+    238.3,
+    407.9
+   ],
+   [
+    391.4,
+    402.1
+   ],
+   [
+    353.6,
+    403.5
+   ],
+   [
+    315.6,
+    404.9
+   ],
+   [
+    119.5,
+    412.4
+   ],
+   [
+    79.2,
+    413.9
+   ],
+   [
+    159.5,
+    410.9
+   ],
+   [
+    428.7,
+    400.6
+   ],
+   [
+    465.7,
+    399.2
+   ],
+   [
+    502.4,
+    397.9
+   ],
+   [
+    199.1,
+    409.4
+   ]
+  ]
+ },
+ "s2": {
+  "frames": "tj1_intro_04c_s1/s2",
+  "prefix": "s2",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "split": [
+    1,
+    30
+   ],
+   "bars": [
+    31,
+    54
+   ],
+   "seasons": [
+    55,
+    78
+   ],
+   "sort": [
+    79,
+    102
+   ]
+  },
+  "pills": {
+   "season": [
+    292,
+    37
+   ]
+  },
+  "ribbon_years": {
+   "2021": [
+    121.7,
+    217.0
+   ],
+   "2022": [
+    295.0,
+    217.0
+   ],
+   "2023": [
+    468.3,
+    217.0
+   ]
+  },
+  "months_pre": [
+   [
+    53.0,
+    402
+   ],
+   [
+    97.0,
+    402
+   ],
+   [
+    141.0,
+    402
+   ],
+   [
+    185.0,
+    402
+   ],
+   [
+    229.0,
+    402
+   ],
+   [
+    273.0,
+    402
+   ],
+   [
+    317.0,
+    402
+   ],
+   [
+    361.0,
+    402
+   ],
+   [
+    405.0,
+    402
+   ],
+   [
+    449.0,
+    402
+   ],
+   [
+    493.0,
+    402
+   ],
+   [
+    537.0,
+    402
+   ]
+  ],
+  "months_post": [
+   [
+    273.0,
+    402
+   ],
+   [
+    229.0,
+    402
+   ],
+   [
+    405.0,
+    402
+   ],
+   [
+    361.0,
+    402
+   ],
+   [
+    317.0,
+    402
+   ],
+   [
+    97.0,
+    402
+   ],
+   [
+    53.0,
+    402
+   ],
+   [
+    141.0,
+    402
+   ],
+   [
+    449.0,
+    402
+   ],
+   [
+    493.0,
+    402
+   ],
+   [
+    537.0,
+    402
+   ],
+   [
+    185.0,
+    402
+   ]
+  ],
+  "sort_ease_frames": 20,
+  "pictures": {
+   "snow": {
+    "in": [
+     55,
+     61
+    ],
+    "x_pre": 75.0,
+    "x_post": 229.0,
+    "y": 120
+   },
+   "flower": {
+    "in": [
+     59,
+     65
+    ],
+    "x_pre": 185.0,
+    "x_post": 361.0,
+    "y": 120
+   },
+   "sun": {
+    "in": [
+     63,
+     69
+    ],
+    "x_pre": 317.0,
+    "x_post": 97.0,
+    "y": 120
+   },
+   "leaf": {
+    "in": [
+     67,
+     73
+    ],
+    "x_pre": 449.0,
+    "x_post": 493.0,
+    "y": 120
+   }
+  }
+ },
+ "l1b": {
+  "frames": "tj1_intro_04a_l1/l1b",
+  "prefix": "l1b",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "draw": [
+    1,
+    36
+   ],
+   "fall": [
+    37,
+    54
+   ],
+   "trend": [
+    55,
+    72
+   ],
+   "continuous": [
+    73,
+    96
+   ],
+   "discrete": [
+    97,
+    120
+   ]
+  },
+  "pills": {
+   "continuous": [
+    395.0,
+    169.0
+   ],
+   "discrete": [
+    327.0,
+    301.0
+   ]
+  },
+  "labels": {
+   "2020": [
+    84.7,
+    417.0
+   ],
+   "2021": [
+    197.6,
+    417.0
+   ],
+   "2022": [
+    310.5,
+    417.0
+   ],
+   "2023": [
+    423.4,
+    417.0
+   ],
+   "2024": [
+    520.7,
+    417.0
+   ]
+  },
+  "swatches": {
+   "continuous": "#62c184",
+   "discrete": "#7fa9dc"
+  }
+ },
+ "l1b_light": {
+  "frames": "tj1_intro_04a_l1/l1b_light",
+  "prefix": "l1b",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "draw": [
+    1,
+    36
+   ],
+   "fall": [
+    37,
+    54
+   ],
+   "trend": [
+    55,
+    72
+   ],
+   "continuous": [
+    73,
+    96
+   ],
+   "discrete": [
+    97,
+    120
+   ]
+  },
+  "pills": {
+   "continuous": [
+    395.0,
+    169.0
+   ],
+   "discrete": [
+    327.0,
+    301.0
+   ]
+  },
+  "labels": {
+   "2020": [
+    84.7,
+    417.0
+   ],
+   "2021": [
+    197.6,
+    417.0
+   ],
+   "2022": [
+    310.5,
+    417.0
+   ],
+   "2023": [
+    423.4,
+    417.0
+   ],
+   "2024": [
+    520.7,
+    417.0
+   ]
+  },
+  "swatches": {
+   "continuous": "#257344",
+   "discrete": "#5675aa"
+  }
+ },
+ "a1f": {
+  "frames": "tj1_intro_05a_a1/a1",
+  "prefix": "a1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "split": [
+    1,
+    33
+   ],
+   "work": [
+    34,
+    63
+   ],
+   "merge": [
+    64,
+    93
+   ],
+   "check": [
+    94,
+    108
+   ]
+  },
+  "pills": {},
+  "labels": {
+   "head_left": [
+    147.5,
+    45.6
+   ],
+   "head_right": [
+    442.5,
+    45.6
+   ],
+   "total": [
+    130.9,
+    112.5
+   ],
+   "token": [
+    442.5,
+    271.5
+   ],
+   "bin_dist": [
+    373.4,
+    432.8
+   ],
+   "bin_fl": [
+    511.6,
+    432.8
+   ],
+   "check": [
+    548.5,
+    227.7
+   ]
+  }
+ },
+ "b1f": {
+  "frames": "tj1_intro_05b_b1/b1",
+  "prefix": "b1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "switch": [
+    1,
+    30
+   ],
+   "lanes": [
+    31,
+    112
+   ],
+   "light": [
+    113,
+    166
+   ],
+   "bars": [
+    167,
+    186
+   ]
+  },
+  "pills": {},
+  "labels": {
+   "pill": [
+    295.0,
+    43.3
+   ],
+   "tag_0": [
+    106.0,
+    172.4
+   ],
+   "tag_1": [
+    295.0,
+    172.4
+   ],
+   "tag_2": [
+    484.0,
+    172.4
+   ],
+   "count_0": [
+    106.0,
+    292.9
+   ],
+   "count_1": [
+    295.0,
+    275.1
+   ],
+   "count_2": [
+    484.0,
+    292.2
+   ]
+  },
+  "tag_in": [
+   0.21,
+   0.61,
+   1.21
+  ],
+  "counts": [
+   5476,
+   6282,
+   5507
+  ]
+ },
+ "c1f": {
+  "frames": "tj1_intro_05c_c1/c1",
+  "prefix": "c1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "split": [
+    1,
+    60
+   ],
+   "worst": [
+    61,
+    84
+   ],
+   "share": [
+    85,
+    134
+   ]
+  },
+  "pills": {},
+  "labels": {
+   "pill": [
+    295.0,
+    73.3
+   ],
+   "jan15_can": [
+    152.1,
+    410.7
+   ],
+   "jan15_del": [
+    437.9,
+    410.7
+   ],
+   "jan15": [
+    295.0,
+    410.7
+   ],
+   "rule_l0": [
+    50.7,
+    391.4
+   ],
+   "rule_l1": [
+    50.7,
+    165.4
+   ],
+   "rule_r0": [
+    539.3,
+    391.4
+   ],
+   "rule_r1": [
+    539.3,
+    165.4
+   ]
+  },
+  "days": [
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "delayed": [
+   4668,
+   5956,
+   7268,
+   7183,
+   4456
+  ],
+  "cancelled": [
+   1013,
+   1409,
+   2962,
+   2111,
+   964
+  ]
+ },
+ "d1f": {
+  "frames": "tj1_intro_05d_d1/d1",
+  "prefix": "d1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "gather": [
+    1,
+    54
+   ],
+   "across": [
+    55,
+    76
+   ],
+   "up": [
+    77,
+    98
+   ],
+   "mark": [
+    99,
+    128
+   ],
+   "together": [
+    129,
+    164
+   ]
+  },
+  "pills": {},
+  "labels": {
+   "pill": [
+    142.9,
+    52.5
+   ],
+   "code_SAN": [
+    141.8,
+    261.4
+   ],
+   "code_MIA": [
+    208.2,
+    334.9
+   ],
+   "code_LAX": [
+    273.8,
+    221.0
+   ],
+   "code_CLT": [
+    323.0,
+    317.9
+   ],
+   "code_DEN": [
+    398.6,
+    76.5
+   ],
+   "code_DFW": [
+    520.9,
+    217.1
+   ]
+  },
+  "codes": [
+   "SAN",
+   "MIA",
+   "LAX",
+   "CLT",
+   "DEN",
+   "DFW"
+  ],
+  "delayed": [
+   1438,
+   2243,
+   3037,
+   3634,
+   4549,
+   6031
+  ],
+  "cancelled": [
+   341,
+   256,
+   491,
+   319,
+   1028,
+   694
+  ],
+  "fit": {
+   "slope": 0.122391,
+   "intercept": 94.51745,
+   "from": 900,
+   "to": 6300
+  }
+ },
+ "bk1t": {
+  "frames": "tj1_intro_07b_bk1t/bk1t",
+  "prefix": "bk1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "interactive": [
+    1,
+    54
+   ],
+   "responds": [
+    55,
+    102
+   ],
+   "actions": [
+    103,
+    132
+   ],
+   "filter": [
+    133,
+    177
+   ],
+   "open": [
+    178,
+    237
+   ]
+  },
+  "pills": {},
+  "note": "07-B's B-K1 in three.js (R576; job I's frames, research/overlay_build/tj1_r14_intros/data/beats_r14.json); words drawn in the frames"
+ },
+ "ak1t": {
+  "frames": "tj1_intro_07a_ak1t/ak1t",
+  "prefix": "ak1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "three": [
+    1,
+    60
+   ],
+   "clean": [
+    61,
+    120
+   ],
+   "containers": [
+    121,
+    160
+   ],
+   "row": [
+    161,
+    180
+   ],
+   "column": [
+    181,
+    220
+   ]
+  },
+  "pills": {
+   "Container": [
+    300,
+    372
+   ]
+  },
+  "pill_on": {
+   "Container": "containers"
+  },
+  "note": "07-A's A-K1 in three.js (R576; job I's frames, research/overlay_build/tj1_r14_intros/data/beats_r14.json, which have no pill). Job A of research/tj1_r14 adds the house pill 'Container' here (G27: the term card's words; the term card would cover the piece's 'containers' beat), over the area chart's lower bands (panel px), from the 'containers' beat to the piece's end"
+ },
+ "ak1bt": {
+  "frames": "tj1_intro_07a_ak1b/ak1bt",
+  "prefix": "ak1bt",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "three": [
+    1,
+    60
+   ],
+   "clean": [
+    61,
+    120
+   ],
+   "containers": [
+    121,
+    160
+   ],
+   "row": [
+    161,
+    180
+   ],
+   "column": [
+    181,
+    220
+   ]
+  },
+  "pills": {
+   "Container": [
+    300,
+    372
+   ]
+  },
+  "pill_on": {
+   "Container": "containers"
+  },
+  "note": "07-A's A-K1 re-rendered as ak1bt (job FC, 2026-11-16; David's review: the orange outlines were hard to see on the dark brown): the container outline a flat cream #f8f6f3 line on an ink casing with a gold glow, 12.8:1 on the brown measured on the frames (the copper's core 5.9:1); the same beats and pill as ak1t. 07-A's A-K1 in three.js (R576; job I's frames, research/overlay_build/tj1_r14_intros/data/beats_r14.json, which have no pill). Job A of research/tj1_r14 adds the house pill 'Container' here (G27: the term card's words; the term card would cover the piece's 'containers' beat), over the area chart's lower bands (panel px), from the 'containers' beat to the piece's end"
+ },
+ "e1t": {
+  "frames": "tj1_intro_06a_e1t/e1t",
+  "prefix": "e1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "gather": [
+    1,
+    52
+   ],
+   "split": [
+    53,
+    88
+   ],
+   "pie": [
+    89,
+    133
+   ],
+   "sized": [
+    134,
+    187
+   ]
+  },
+  "pills": {},
+  "note": "job W of research/tj1_r14 (R576): job I's three.js frames (research/overlay_build/tj106_intros/three); words, pills and tags drawn in the frames"
+ },
+ "g1t": {
+  "frames": "tj1_intro_06c_g1t/g1t",
+  "prefix": "g1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "gather": [
+    1,
+    48
+   ],
+   "break": [
+    49,
+    88
+   ],
+   "pack": [
+    89,
+    133
+   ],
+   "sized": [
+    134,
+    183
+   ]
+  },
+  "pills": {},
+  "note": "job W of research/tj1_r14 (R576): job I's three.js frames (research/overlay_build/tj106_intros/three); words, pills and tags drawn in the frames"
+ },
+ "h1t": {
+  "frames": "tj1_intro_06d_h1t/h1t",
+  "prefix": "h1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "fan": [
+    1,
+    48
+   ],
+   "peel": [
+    49,
+    102
+   ],
+   "cloud": [
+    103,
+    156
+   ],
+   "sized": [
+    157,
+    192
+   ]
+  },
+  "pills": {},
+  "note": "job W of research/tj1_r14 (R576): job I's three.js frames (research/overlay_build/tj1_r14_intros/three); words, pills and tags drawn in the frames"
+ },
+ "j1t": {
+  "frames": "tj1_intro_06e_j1t/j1t",
+  "prefix": "j1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "scatter": [
+    1,
+    54
+   ],
+   "term": [
+    55,
+    84
+   ],
+   "ranges": [
+    85,
+    132
+   ],
+   "bars": [
+    133,
+    198
+   ],
+   "bins": [
+    199,
+    234
+   ]
+  },
+  "pills": {},
+  "note": "job W of research/tj1_r14 (R576): job I's three.js frames (research/overlay_build/tj1_r14_intros/three); words, pills and tags drawn in the frames"
+ },
+ "ck1t": {
+  "frames": "tj1_intro_07c_ck1t/ck1t",
+  "prefix": "ck1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "story": [
+    1,
+    48
+   ],
+   "step": [
+    49,
+    114
+   ],
+   "click": [
+    115,
+    162
+   ],
+   "weekly": [
+    163,
+    198
+   ],
+   "point": [
+    199,
+    246
+   ]
+  },
+  "pills": {},
+  "note": "job W of research/tj1_r14 (R576): job I's three.js frames (research/overlay_build/tj1_r14_intros/three); words, pills and tags drawn in the frames"
+ },
+ "f1e": {
+  "frames": "tj1_intro_06b_f1/f1_eevee_tuned",
+  "prefix": "f1",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "gather": [
+    1,
+    48
+   ],
+   "split": [
+    49,
+    84
+   ],
+   "treemap": [
+    85,
+    132
+   ],
+   "sized": [
+    133,
+    180
+   ]
+  },
+  "pills": {},
+  "labels": {
+   "pill": [
+    129.1,
+    43.3
+   ],
+   "region_East": [
+    126.3,
+    258.8
+   ],
+   "region_Central": [
+    387.9,
+    178.6
+   ],
+   "region_West": [
+    387.9,
+    345.7
+   ],
+   "region_Other": [
+    533.5,
+    71.0
+   ],
+   "tag_Texas": [
+    285.6,
+    197.9
+   ],
+   "tag_California": [
+    288.4,
+    365.1
+   ],
+   "tag_Florida": [
+    89.7,
+    177.6
+   ]
+  },
+  "regions": [
+   "East",
+   "Central",
+   "West",
+   "Other"
+  ],
+  "lift": [
+   "Texas",
+   "California",
+   "Florida"
+  ],
+  "lift_flights": {
+   "Texas": 3041983,
+   "California": 2955363,
+   "Florida": 2531662
+  },
+  "note": "06-B's F1 in Blender EEVEE tuned (R575; research/overlay_build/tj106_intros/blender/f1_treemap.py, eevee_tune.py), wired by job W of research/tj1_r14: labels are the render's anchors (f1_timeline.json) halved to panel px; TjTreemapF1 draws the region tags, the three flights tags and the 'Treemap' pill there, as make_preview.py's over_f1"
+ },
+ "tn1t": {
+  "frames": "tj2_01a_tn1/tn1t",
+  "prefix": "tn1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "top": [
+    1,
+    60
+   ],
+   "parameter": [
+    61,
+    102
+   ],
+   "choose": [
+    103,
+    162
+   ],
+   "region": [
+    163,
+    222
+   ],
+   "context": [
+    223,
+    282
+   ]
+  },
+  "pills": {},
+  "note": "01-A Top N With Context's intro TN1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/TN1.tsx); wired by V01A"
+ },
+ "rk1t": {
+  "frames": "tj2_01b_rk1/rk1t",
+  "prefix": "rk1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "region": [
+    1,
+    60
+   ],
+   "rank": [
+    61,
+    120
+   ],
+   "busiest": [
+    121,
+    180
+   ],
+   "keeps": [
+    181,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "01-B Top N with Rank's intro RK1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/RK1.tsx); wired by V01B"
+ },
+ "cf1t": {
+  "frames": "tj2_01c_cf1/cf1t",
+  "prefix": "cf1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "choose": [
+    1,
+    60
+   ],
+   "number": [
+    61,
+    84
+   ],
+   "calculated": [
+    85,
+    144
+   ],
+   "any": [
+    145,
+    204
+   ]
+  },
+  "pills": {},
+  "note": "01-C Choose Field's intro CF1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/CF1.tsx); wired by V01C"
+ },
+ "cu1t": {
+  "frames": "tj2_02a_cu1/cu1t",
+  "prefix": "cu1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "row": [
+    61,
+    88
+   ],
+   "column": [
+    89,
+    124
+   ],
+   "category": [
+    125,
+    142
+   ],
+   "compute": [
+    143,
+    202
+   ]
+  },
+  "pills": {},
+  "note": "02-A Compute Using's intro CU1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/CU1.tsx); wired by V02A"
+ },
+ "gr1t": {
+  "frames": "tj2_02b_gr1/gr1t",
+  "prefix": "gr1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "quarter": [
+    1,
+    60
+   ],
+   "year": [
+    61,
+    120
+   ],
+   "before": [
+    121,
+    161
+   ],
+   "quick": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "02-B Growth Rate's intro GR1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/GR1.tsx); wired by V02B"
+ },
+ "cx1t": {
+  "frames": "tj2_02c_cx1/cx1t",
+  "prefix": "cx1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "day": [
+    1,
+    60
+   ],
+   "reference": [
+    61,
+    120
+   ],
+   "slider": [
+    121,
+    180
+   ],
+   "moves": [
+    181,
+    240
+   ]
+  },
+  "pills": {},
+  "note": "02-C Cancelled Flights' intro CX1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/CX1.tsx); wired by V02C"
+ },
+ "cx4t": {
+  "frames": "tj2_02c_cx4/cx4t",
+  "prefix": "cx4t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "day": [
+    1,
+    60
+   ],
+   "reference": [
+    61,
+    120
+   ],
+   "slider": [
+    121,
+    180
+   ],
+   "moves": [
+    181,
+    240
+   ]
+  },
+  "pills": {},
+  "note": "02-C Cancelled Flights' intro CX4 in three.js (R576's look; R579: the finished line chart with one reference line; job F2 of research/tj2, frames research/tj2/P/three/src/CX4.tsx); wired by F2 in CX1's place"
+ },
+ "ma1t": {
+  "frames": "tj2_02d_ma1/ma1t",
+  "prefix": "ma1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "average": [
+    1,
+    60
+   ],
+   "window": [
+    61,
+    120
+   ],
+   "smooths": [
+    121,
+    180
+   ],
+   "either": [
+    181,
+    216
+   ],
+   "parameter": [
+    217,
+    276
+   ]
+  },
+  "pills": {},
+  "note": "02-D Moving Average's intro MA1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/MA1.tsx); wired by V02D"
+ },
+ "rp1t": {
+  "frames": "tj2_02e_rp1/rp1t",
+  "prefix": "rp1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "running": [
+    1,
+    41
+   ],
+   "two": [
+    42,
+    101
+   ],
+   "adds": [
+    102,
+    161
+   ],
+   "share": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "02-E Running Percentage's intro RP1 in three.js (R576's look; job P of research/tj2, frames research/tj2/P/three/src/RP1.tsx); wired by V02E"
+ },
+ "lx1t": {
+  "frames": "tj2_03a_lx1/lx1t",
+  "prefix": "lx1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "level": [
+    1,
+    60
+   ],
+   "differ": [
+    61,
+    120
+   ],
+   "fixed": [
+    121,
+    170
+   ],
+   "region": [
+    171,
+    230
+   ],
+   "exclude": [
+    231,
+    290
+   ]
+  },
+  "pills": {},
+  "note": "03-A LOD Explanation's intro LX1 in three.js (R576's look; job S3 of research/tj2, frames research/tj2/P/three/src/LX1.tsx); wired by V03A"
+ },
+ "fm1t": {
+  "frames": "tj2_03b_fm1/fm1t",
+  "prefix": "fm1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "average": [
+    1,
+    60
+   ],
+   "fixed": [
+    61,
+    120
+   ],
+   "before": [
+    121,
+    180
+   ],
+   "column": [
+    181,
+    240
+   ],
+   "context": [
+    241,
+    298
+   ]
+  },
+  "pills": {},
+  "note": "03-B FIXED LOD Measure's intro FM1 in three.js (R576's look; job S3 of research/tj2, frames research/tj2/P/three/src/FM1.tsx); wired by V03B"
+ },
+ "fd1t": {
+  "frames": "tj2_03c_fd1/fd1t",
+  "prefix": "fd1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "count": [
+    1,
+    60
+   ],
+   "chart": [
+    61,
+    120
+   ],
+   "each": [
+    121,
+    180
+   ],
+   "fixed": [
+    181,
+    240
+   ],
+   "dimension": [
+    241,
+    300
+   ]
+  },
+  "pills": {},
+  "note": "03-C FIXED LOD Dimension's intro FD1 in three.js (R576's look; job S3 of research/tj2, frames research/tj2/P/three/src/FD1.tsx); wired by V03C"
+ },
+ "xt1t": {
+  "frames": "tj2_04a_xt1/xt1t",
+  "prefix": "xt1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "file": [
+    1,
+    60
+   ],
+   "table": [
+    61,
+    120
+   ],
+   "airports": [
+    121,
+    180
+   ]
+  },
+  "pills": {},
+  "note": "04-A Cancelled Flights's intro XT1 in three.js (R576's look; job V04A of research/tj2, frames research/tj2/P/three/src/XT1.tsx)"
+ },
+ "un1t": {
+  "frames": "tj2_04b_un1/un1t",
+  "prefix": "un1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "sheets": [
+    1,
+    25
+   ],
+   "airports": [
+    26,
+    49
+   ],
+   "stack": [
+    50,
+    109
+   ],
+   "table": [
+    110,
+    153
+   ]
+  },
+  "pills": {},
+  "note": "04-B Union's intro UN1 in three.js (R576's look, 04-A's XT1 family; job G04's art helper of research/tj2_04, frames research/tj2/P/three/src/UN1.tsx); wired by V04B"
+ },
+ "rl1t": {
+  "frames": "tj2_04c_rl1/rl1t",
+  "prefix": "rl1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "flights": [
+    1,
+    24
+   ],
+   "weather": [
+    25,
+    48
+   ],
+   "noodle": [
+    49,
+    78
+   ],
+   "fields": [
+    79,
+    102
+   ],
+   "combine": [
+    103,
+    138
+   ]
+  },
+  "pills": {},
+  "note": "04-C Relationship's intro RL1 in three.js (R576's look, 04-A's XT1 family; job G04's art helper of research/tj2_04, frames research/tj2/P/three/src/RL1.tsx); wired by V04C"
+ },
+ "lx1bt": {
+  "frames": "tj2_03a_lx1b/lx1bt",
+  "prefix": "lx1bt",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "level": [
+    1,
+    60
+   ],
+   "differ": [
+    61,
+    120
+   ],
+   "fixed": [
+    121,
+    170
+   ],
+   "region": [
+    171,
+    230
+   ],
+   "exclude": [
+    231,
+    290
+   ]
+  },
+  "pills": {},
+  "note": "03-A's LX1 re-rendered without the bottom step's z-fight (job FB, David's review of 2026-11-16); LX1's segments"
+ },
+ "cu3t": {
+  "frames": "tj2_02a_cu3/cu3t",
+  "prefix": "cu3t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "row": [
+    61,
+    88
+   ],
+   "column": [
+    89,
+    124
+   ],
+   "category": [
+    125,
+    142
+   ],
+   "compute": [
+    143,
+    202
+   ]
+  },
+  "pills": {},
+  "note": "02-A Compute Using's intro CU3 in three.js (David's pick, 2026-11-16; job P's alternate, frames research/tj2/P/three/src/CU3.tsx); CU1's segments; wired by FB"
+ },
+ "cf3t": {
+  "frames": "tj2_01c_cf3/cf3t",
+  "prefix": "cf3t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "choose": [
+    1,
+    60
+   ],
+   "number": [
+    61,
+    84
+   ],
+   "calculated": [
+    85,
+    144
+   ],
+   "any": [
+    145,
+    204
+   ]
+  },
+  "pills": {},
+  "note": "01-C Choose Field's intro CF3 in three.js (David's pick, 2026-11-16; job P's alternate, frames research/tj2/P/three/src/CF3.tsx); CF1's segments; wired by FB"
+ },
+ "fm1bt": {
+  "frames": "tj2_03b_fm1b/fm1bt",
+  "prefix": "fm1bt",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "average": [
+    1,
+    60
+   ],
+   "fixed": [
+    61,
+    120
+   ],
+   "before": [
+    121,
+    180
+   ],
+   "column": [
+    181,
+    240
+   ],
+   "context": [
+    241,
+    298
+   ]
+  },
+  "pills": {},
+  "note": "03-B's FM1 re-rendered with the sum's label kept to the last frame (job FD, David's review of 2026-11-16: 'AL: 127,911 flights at 6 airports' faded at the 'before' beat); FM1's segments"
+ },
+ "cf3u": {
+  "frames": "tj2_01c_cf3b/cf3u",
+  "prefix": "cf3u",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "choose": [
+    1,
+    60
+   ],
+   "weather": [
+    61,
+    96
+   ],
+   "five": [
+    97,
+    120
+   ],
+   "number": [
+    121,
+    144
+   ],
+   "calculated": [
+    145,
+    204
+   ],
+   "any": [
+    205,
+    264
+   ]
+  },
+  "pills": {},
+  "note": "01-C's CF3 with its labels on their words (job FB, the blind review of 2026-11-16: the five labels landed 2 s before 'weather' and 'security'): rails on 'choose', the labels from 'weather' to 'security', a pulse on 'five'; frames research/tj2/P/three/src/CF3b.tsx; six segments"
+ },
+ "gr1bt": {
+  "frames": "tj2_02b_gr1b/gr1bt",
+  "prefix": "gr1bt",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "quarter": [
+    1,
+    60
+   ],
+   "year": [
+    61,
+    120
+   ],
+   "before": [
+    121,
+    161
+   ],
+   "quick": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "02-B Growth Rate's intro GR1 reworked as gr1bt (job FE, 2026-11-16; David's review, 02-B notes 2 and 3, R612): 12 quarter bars, 2020 to 2022 only, spread out, no 'Jul-Aug' chip, the year chips 58 px and the percentages 64 and 58 px; GR1's segments (the stage starts 'before' on 'Percent', note 1). Frames research/tj2/P/three/src/GR1b.tsx; gr1t stays"
+ },
+ "gr1bu": {
+  "frames": "tj2_02b_gr1b/gr1bu",
+  "prefix": "gr1bu",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "quarter": [
+    1,
+    60
+   ],
+   "year": [
+    61,
+    120
+   ],
+   "before": [
+    121,
+    161
+   ],
+   "quick": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "02-B Growth Rate's intro, gr1bt with its labels larger again (job FE round 7, 2026-11-16, the blind review's one 'should' on David's note 3, R612): the year chips 76 px (were 58 in gr1bt, 36 in gr1t), '+157%' 80 px (64, 46), '+82%' 70 px (58, 38), three year clusters; the same segments. Frames research/tj2/P/three/src/GR1b.tsx; gr1bt and gr1t stay"
+ },
+ "jn1t": {
+  "frames": "tj2_04d_jn1/jn1t",
+  "prefix": "jn1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "tables": [
+    1,
+    40
+   ],
+   "rows": [
+    41,
+    88
+   ],
+   "sum": [
+    89,
+    130
+   ]
+  },
+  "pills": {},
+  "note": "04-D Join's intro JN1 in three.js (R576's look, 04-A's XT1 family; job G04's art helper of research/tj2_04, frames research/tj2/P/three/src/JN1.tsx); wired by V04D"
+ },
+ "bl1t": {
+  "frames": "tj2_04e_bl1/bl1t",
+  "prefix": "bl1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "sources": [
+    1,
+    30
+   ],
+   "own": [
+    31,
+    54
+   ],
+   "match": [
+    55,
+    88
+   ]
+  },
+  "pills": {},
+  "note": "04-E Blend's intro BL1 in three.js (R576's look, 04-A's XT1 family; job G04's art helper of research/tj2_04, frames research/tj2/P/three/src/BL1.tsx); wired by V04E"
+ },
+ "hx1t": {
+  "frames": "tj2_05a_hx1/hx1t_v2",
+  "prefix": "hx1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "states": [
+    1,
+    30
+   ],
+   "hexes": [
+    31,
+    72
+   ],
+   "flights": [
+    73,
+    102
+   ],
+   "names": [
+    103,
+    126
+   ]
+  },
+  "pills": {},
+  "note": "05-A Hex Map's intro HX1 in three.js (R576's look, 04-A's XT1 and module 04's family; job G05's art helper of research/tj2_04, frames research/tj2/P/three/src/HX1.tsx); wired by V05A"
+ },
+ "bg1t": {
+  "frames": "tj2_05b_bg1/bg1t_v2",
+  "prefix": "bg1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "picture": [
+    1,
+    30
+   ],
+   "marks": [
+    31,
+    48
+   ],
+   "size": [
+    49,
+    88
+   ],
+   "washout": [
+    89,
+    108
+   ]
+  },
+  "pills": {},
+  "note": "05-B Background Image's intro BG1 in three.js (R576's look, 04-A's XT1 and module 04's family; job G05's art helper of research/tj2_04, frames research/tj2/P/three/src/BG1.tsx); wired by V05B"
+ },
+ "pa1t": {
+  "frames": "tj2_06a_pa1/pa1t",
+  "prefix": "pa1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "bars": [
+    1,
+    36
+   ],
+   "open": [
+    37,
+    84
+   ],
+   "move": [
+    85,
+    144
+   ]
+  },
+  "pills": {},
+  "note": "06-A Parameter Action's intro PA1 in three.js (R576's look, 04-A's XT1 and module 04's family; job G06's art helper of research/tj2_06, frames research/tj2/P/three/src/PA1.tsx); wired by V06A"
+ },
+ "sa1t": {
+  "frames": "tj2_06b_sa1/sa1t",
+  "prefix": "sa1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "set": [
+    1,
+    54
+   ],
+   "colour": [
+    55,
+    90
+   ],
+   "hover": [
+    91,
+    144
+   ]
+  },
+  "pills": {},
+  "note": "06-B Set Actions's intro SA1 in three.js (R576's look, 04-A's XT1 and module 04's family; job G06's art helper of research/tj2_06, frames research/tj2/P/three/src/SA1.tsx); wired by V06B"
+ },
+ "nv1t": {
+  "frames": "tj2_06c_nv1/nv1t",
+  "prefix": "nv1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "tooltip": [
+    1,
+    45
+   ],
+   "details": [
+    46,
+    93
+   ],
+   "back": [
+    94,
+    138
+   ]
+  },
+  "pills": {},
+  "note": "06-C Navigating Between Dashboards's intro NV1 in three.js (R576's look, 04-A's XT1 and module 04's family; job G06's art helper of research/tj2_06, frames research/tj2/P/three/src/NV1.tsx); wired by V06C"
+ },
+ "sm1t": {
+  "frames": "qs27_01_sm1/sm1t",
+  "prefix": "sm1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "line": [
+    1,
+    60
+   ],
+   "split": [
+    61,
+    120
+   ],
+   "own": [
+    121,
+    180
+   ]
+  },
+  "pills": {},
+  "note": "N01 Chart Spotlight: Small Multiples's intro SM1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/SM1.tsx); wired by N01"
+ },
+ "fc1t": {
+  "frames": "qs27_02_fc1/fc1t",
+  "prefix": "fc1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "sheet": [
+    1,
+    60
+   ],
+   "state": [
+    61,
+    88
+   ],
+   "city": [
+    89,
+    116
+   ],
+   "reader": [
+    117,
+    148
+   ]
+  },
+  "pills": {},
+  "note": "N02 Filters and Controls's intro FC1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/FC1.tsx); wired by N02"
+ },
+ "sk1t": {
+  "frames": "qs27_03_sk1/sk1t",
+  "prefix": "sk1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "total": [
+    1,
+    50
+   ],
+   "flow": [
+    51,
+    110
+   ],
+   "airline": [
+    111,
+    160
+   ],
+   "airport": [
+    161,
+    201
+   ]
+  },
+  "pills": {},
+  "note": "N03 Chart Spotlight: Sankey Diagram's intro SK1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/SK1.tsx); wired by N03"
+ },
+ "cb1t": {
+  "frames": "qs27_04_cb1/cb1t",
+  "prefix": "cb1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "bars": [
+    1,
+    60
+   ],
+   "flat": [
+    61,
+    120
+   ],
+   "line": [
+    121,
+    156
+   ],
+   "own": [
+    157,
+    205
+   ]
+  },
+  "pills": {},
+  "note": "N04 Chart Spotlight: Combo Chart's intro CB1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/CB1.tsx); wired by N04"
+ },
+ "br1t": {
+  "frames": "qs27_05_br1/br1t_take",
+  "prefix": "br1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "bars": [
+    1,
+    60
+   ],
+   "clustered": [
+    61,
+    109
+   ],
+   "stacked": [
+    110,
+    169
+   ],
+   "shares": [
+    170,
+    210
+   ]
+  },
+  "pills": {},
+  "note": "N05 Chart Spotlight: Clustered, Stacked and 100% Stacked Bars's intro BR1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/BR1.tsx); N05's render in the take's colors, wired by N05"
+ },
+ "hm1t": {
+  "frames": "qs27_06_hm1/hm1t_take",
+  "prefix": "hm1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "cells": [
+    1,
+    36
+   ],
+   "light": [
+    37,
+    61
+   ],
+   "dark": [
+    62,
+    121
+   ],
+   "patterns": [
+    122,
+    181
+   ]
+  },
+  "pills": {},
+  "note": "N06 Chart Spotlight: Heat Map's intro HM1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/HM1.tsx); re-rendered by N06 in the take's purple and wired by N06"
+ },
+ "pb1t": {
+  "frames": "qs27_07_pb1/pb1t",
+  "prefix": "pb1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "copy": [
+    1,
+    50
+   ],
+   "people": [
+    51,
+    108
+   ],
+   "changes": [
+    109,
+    141
+   ],
+   "publish": [
+    142,
+    182
+   ]
+  },
+  "pills": {},
+  "note": "N07 Publish and Share a Dashboard's intro PB1 in three.js (R576's look; job P1 of research/qs2027, research/tj2/P/three/src/PB1.tsx); wired by N07"
+ },
+ "cd1t": {
+  "frames": "qs27_08_cd1/cd1t_v2",
+  "prefix": "cd1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "gap": [
+    1,
+    60
+   ],
+   "dataset": [
+    61,
+    120
+   ],
+   "text": [
+    121,
+    169
+   ],
+   "date": [
+    170,
+    229
+   ]
+  },
+  "pills": {},
+  "note": "N08 Connect the Flights Dataset's intro CD1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/CD1.tsx); wired by N08"
+ },
+ "sp1t": {
+  "frames": "qs27_09_sp1/sp1t",
+  "prefix": "sp1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "totals": [
+    1,
+    60
+   ],
+   "spark": [
+    61,
+    120
+   ],
+   "rows": [
+    121,
+    180
+   ],
+   "drop": [
+    181,
+    240
+   ]
+  },
+  "pills": {},
+  "note": "N09 Chart Spotlight: Sparklines's intro SP1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/SP1.tsx); wired by N09"
+ },
+ "pf1t": {
+  "frames": "qs27_10_pf1/pf1t",
+  "prefix": "pf1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "slider": [
+    61,
+    120
+   ],
+   "move": [
+    121,
+    180
+   ]
+  },
+  "pills": {},
+  "note": "N10 Parameters: Conditional Formatting's intro PF1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/PF1.tsx)"
+ },
+ "wf1t": {
+  "frames": "qs27_11_wf1/wf1t",
+  "prefix": "wf1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "total": [
+    1,
+    60
+   ],
+   "steps": [
+    61,
+    120
+   ],
+   "loss": [
+    121,
+    161
+   ],
+   "final": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "N11 Chart Spotlight: Waterfall Chart's intro WF1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/WF1.tsx)"
+ },
+ "dt1t": {
+  "frames": "qs27_14_dt1/dt1t",
+  "prefix": "dt1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "sheets": [
+    1,
+    58
+   ],
+   "carry": [
+    59,
+    118
+   ],
+   "clicked": [
+    119,
+    178
+   ],
+   "filter": [
+    179,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "N14 Parameters: Navigation and Drill-Through's intro DT1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/DT1.tsx)"
+ },
+ "ms1t": {
+  "frames": "qs27_12_ms1/ms1t",
+  "prefix": "ms1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "three": [
+    1,
+    60
+   ],
+   "one": [
+    61,
+    120
+   ],
+   "picks": [
+    121,
+    173
+   ],
+   "follow": [
+    174,
+    233
+   ]
+  },
+  "pills": {},
+  "note": "N12 Parameters: Measure Switching's intro MS1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/MS1.tsx)"
+ },
+ "nd1t": {
+  "frames": "qs27_16_nd1/nd1t",
+  "prefix": "nd1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "two": [
+    1,
+    60
+   ],
+   "click": [
+    61,
+    120
+   ],
+   "carry": [
+    121,
+    180
+   ],
+   "filtered": [
+    181,
+    240
+   ]
+  },
+  "pills": {},
+  "note": "N16 Parameters: Navigating Between Dashboards's intro ND1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/ND1.tsx)"
+ },
+ "tm1t": {
+  "frames": "qs27_13_tm1/tm1t",
+  "prefix": "tm1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "whole": [
+    1,
+    60
+   ],
+   "size": [
+    61,
+    113
+   ],
+   "color": [
+    114,
+    171
+   ],
+   "measures": [
+    172,
+    231
+   ]
+  },
+  "pills": {},
+  "note": "N13 Chart Spotlight: Tree Map's intro TM1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/TM1.tsx)"
+ },
+ "pi1t": {
+  "frames": "qs27_15_pi1/pi1t",
+  "prefix": "pi1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "donut": [
+    1,
+    60
+   ],
+   "pie": [
+    61,
+    101
+   ],
+   "close": [
+    102,
+    161
+   ],
+   "bars": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "N15 Chart Spotlight: Pie Chart's intro PI1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/PI1.tsx)"
+ },
+ "mp1t": {
+  "frames": "qs27_17_mp1/mp1t",
+  "prefix": "mp1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "map": [
+    61,
+    118
+   ],
+   "shade": [
+    119,
+    178
+   ],
+   "follow": [
+    179,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "N17 Chart Spotlight: Filled Map's intro MP1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/MP1.tsx)"
+ },
+ "mp1bt": {
+  "frames": "qs27_17_mp1b/mp1bt",
+  "prefix": "mp1bt",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "map": [
+    61,
+    118
+   ],
+   "shade": [
+    119,
+    178
+   ],
+   "follow": [
+    179,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "N17 Chart Spotlight: Filled Map's intro MP1b in Blender with real outlines (job L3 of research/qs2027, note 21, R659; research/qs2027/L3/blender/mp1b.py, chips by research/tj2/P/three/src/MP1B.tsx; wired by job L1)"
+ },
+ "mp1ct": {
+  "frames": "qs27_17_mp1c/mp1ct",
+  "prefix": "mp1ct",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "map": [
+    61,
+    118
+   ],
+   "shade": [
+    119,
+    178
+   ],
+   "follow": [
+    179,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "N17 Chart Spotlight: Filled Map's intro MP1c: MP1b with the contiguous United States only, no Alaska or Hawaii (job U3 of research/qs2027, David's note 49; research/qs2027/U3/art/blender/mp1c.py, chips by research/tj2/P/three/src/MP1B.tsx over its frames)"
+ },
+ "ul1t": {
+  "frames": "qs27_18_ul1/ul1t",
+  "prefix": "ul1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "chart": [
+    1,
+    60
+   ],
+   "link": [
+    61,
+    120
+   ],
+   "name": [
+    121,
+    161
+   ],
+   "open": [
+    162,
+    221
+   ]
+  },
+  "pills": {},
+  "note": "N18 URL Navigation Actions's intro UL1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/UL1.tsx)"
+ },
+ "bu1t": {
+  "frames": "qs27_19_bu1/bu1t",
+  "prefix": "bu1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "frame": [
+    1,
+    60
+   ],
+   "bar": [
+    61,
+    120
+   ],
+   "marker": [
+    121,
+    178
+   ],
+   "color": [
+    179,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "N19 Highcharts: Bullet Chart's intro BU1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/BU1.tsx)"
+ },
+ "bb1t": {
+  "frames": "qs27_20_bb1/bb1t",
+  "prefix": "bb1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "two": [
+    1,
+    60
+   ],
+   "wide": [
+    61,
+    120
+   ],
+   "narrow": [
+    121,
+    169
+   ],
+   "glance": [
+    170,
+    229
+   ]
+  },
+  "pills": {},
+  "note": "N20 Highcharts: Bar-in-Bar Chart's intro BB1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/BB1.tsx)"
+ },
+ "la1t": {
+  "frames": "qs27_21_la1/la1t",
+  "prefix": "la1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "totals": [
+    1,
+    60
+   ],
+   "many": [
+    61,
+    120
+   ],
+   "each": [
+    121,
+    170
+   ],
+   "average": [
+    171,
+    230
+   ]
+  },
+  "pills": {},
+  "note": "N21 LAC-A: Aggregate at the Customer Level's intro LA1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/LA1.tsx)"
+ },
+ "lw1t": {
+  "frames": "qs27_22_lw1/lw1t",
+  "prefix": "lw1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "part": [
+    1,
+    60
+   ],
+   "shrink": [
+    61,
+    120
+   ],
+   "doubles": [
+    121,
+    169
+   ],
+   "fix": [
+    170,
+    229
+   ]
+  },
+  "pills": {},
+  "note": "N22 LAC-W: Dynamic Percent of Population's intro LW1 in three.js (R576's look; job P2 of research/qs2027, research/tj2/P/three/src/LW1.tsx)"
+ },
+ "jo1t": {
+  "frames": "qs27_23_jo1/jo1t",
+  "prefix": "jo1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "tables": [
+    1,
+    60
+   ],
+   "twice": [
+    61,
+    120
+   ],
+   "count": [
+    121,
+    180
+   ],
+   "fixed": [
+    181,
+    240
+   ]
+  },
+  "pills": {},
+  "note": "N23 Joins in Depth's intro JO1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/JO1.tsx)"
+ },
+ "pv1t": {
+  "frames": "qs27_24_pv1/pv1t",
+  "prefix": "pv1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "wide": [
+    1,
+    58
+   ],
+   "slots": [
+    59,
+    118
+   ],
+   "fold": [
+    119,
+    178
+   ],
+   "lines": [
+    179,
+    238
+   ]
+  },
+  "pills": {},
+  "note": "N24 Pivot and Unpivot's intro PV1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/PV1.tsx)"
+ },
+ "ag1t": {
+  "frames": "qs27_25_ag1/ag1t",
+  "prefix": "ag1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "flights": [
+    1,
+    60
+   ],
+   "tiles": [
+    61,
+    120
+   ],
+   "gone": [
+    121,
+    180
+   ]
+  },
+  "pills": {},
+  "note": "N25 Aggregate in Data Preparation's intro AG1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/AG1.tsx)"
+ },
+ "sq1t": {
+  "frames": "qs27_26_sq1/sq1t",
+  "prefix": "sq1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "chain": [
+    1,
+    49
+   ],
+   "fold": [
+    50,
+    109
+   ],
+   "real": [
+    110,
+    169
+   ],
+   "single": [
+    170,
+    229
+   ]
+  },
+  "pills": {},
+  "note": "N26 Custom SQL vs. Visual Data Preparation's intro SQ1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/SQ1.tsx)"
+ },
+ "en1t": {
+  "frames": "qs27_27_en1/en1t",
+  "prefix": "en1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "bare": [
+    1,
+    60
+   ],
+   "doubt": [
+    61,
+    120
+   ],
+   "card": [
+    121,
+    165
+   ],
+   "folder": [
+    166,
+    225
+   ]
+  },
+  "pills": {},
+  "note": "N27 Enrich a Dataset's intro EN1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/EN1.tsx)"
+ },
+ "sc1t": {
+  "frames": "qs27_28_sc1/sc1t",
+  "prefix": "sc1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "table": [
+    1,
+    60
+   ],
+   "rows": [
+    61,
+    96
+   ],
+   "column": [
+    97,
+    156
+   ]
+  },
+  "pills": {},
+  "note": "N28 Row-level and Column-level Security's intro SC1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/SC1.tsx)"
+ },
+ "rr1t": {
+  "frames": "qs27_29_rr1/rr1t",
+  "prefix": "rr1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "rows": [
+    1,
+    60
+   ],
+   "top": [
+    61,
+    120
+   ],
+   "running": [
+    121,
+    180
+   ],
+   "share": [
+    181,
+    240
+   ]
+  },
+  "pills": {},
+  "note": "N29 Table Calculations: Ranking and Running Totals's intro RR1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/RR1.tsx)"
+ },
+ "pg1t": {
+  "frames": "qs27_30_pg1/pg1t",
+  "prefix": "pg1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "order": [
+    1,
+    49
+   ],
+   "before": [
+    50,
+    109
+   ],
+   "agg": [
+    110,
+    169
+   ],
+   "west": [
+    170,
+    229
+   ]
+  },
+  "pills": {},
+  "note": "N30 LAC-W: PRE_FILTER and PRE_AGG Calculation Levels's intro PG1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/PG1.tsx)"
+ },
+ "cp1t": {
+  "frames": "qs27_31_cp1/cp1t",
+  "prefix": "cp1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "kpi": [
+    1,
+    28
+   ],
+   "charts": [
+    29,
+    88
+   ],
+   "orders": [
+    89,
+    148
+   ],
+   "west": [
+    149,
+    208
+   ]
+  },
+  "pills": {},
+  "note": "N31 Capstone: From Data to Dashboard's intro CP1 in three.js (R576's look; job P3 of research/qs2027, research/tj2/P/three/src/CP1.tsx)"
+ },
+ "th1t": {
+  "frames": "qs27_06a_th1/th1t",
+  "prefix": "th1t",
+  "resolution": [
+   1180,
+   920
+  ],
+  "segments": {
+   "theme": [
+    1,
+    52
+   ],
+   "fonts": [
+    53,
+    105
+   ],
+   "every": [
+    106,
+    135
+   ]
+  },
+  "pills": {},
+  "note": "06a Themes' intro TH1 in three.js (R576's look, R642; job E3 of research/qs2027, research/tj2/P/three/src/TH1.tsx): the quick layout's left panel"
+ }
+}

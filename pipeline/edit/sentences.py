@@ -28,6 +28,18 @@ def mode(sentence):
     return "explain"
 
 
+def same_block(a, b):
+    """True when two timed display words sit in one respelled block: the narration build gives every display word of
+    a respelled piece the piece's whole time span (build.display_words through respell.spoken_to_display), so the two
+    share one (start, end) exactly, with no tolerance needed. A stop between two such words is inside a name ("B.
+    Dashboard Actions", spoken "B Dashboard Actions"), not a sentence's end: no sentence break (breaks), no caption
+    cue (plan.captions) and no avatar cue (stage.phrase_cues) ends there. The one test for all three (job FG,
+    2026-11-16, FABLE_B's S2; plan.same_block is this function). Either word may be None (a line's edge). A term
+    written across a real sentence end would be read as one block too: the narration build refuses it before it is
+    voiced (respell.spans_sentence, S1)."""
+    return bool(a) and bool(b) and (a["start"], a["end"]) == (b["start"], b["end"])
+
+
 def breaks(display, words):
     """Sentence breaks between timed words: [{after (word index), at_s (mid-pause, where a line can be split),
     pause_s, before, after_text, before_mode, after_mode}]. A full stop inside a word (a URL, a file name) is not a
@@ -37,8 +49,12 @@ def breaks(display, words):
         between = display[words[i]["char"][1]:words[i + 1]["char"][0]]
         head = display[:words[i]["char"][1]] + between.strip()
         if not re.search(r"[.?!]", between) or ABBREV.search(head) or \
-                (NUMBERED.search(head) and words[i + 1]["word"][:1].isdigit()):
-            continue
+                (NUMBERED.search(head) and words[i + 1]["word"][:1].isdigit()) or \
+                same_block(words[i], words[i + 1]):
+            continue                    # (the last: both words in one respelled block, timed as one, so there is no
+                                        # pause between them: 07-B's tab name "B. Dashboard Actions", spoken "B
+                                        # Dashboard Actions", read as a break of -2.0 s and given a 2.24 s S7 beat,
+                                        # job B 2026-11-14)
         before = display[s0:words[i]["char"][1]].strip() + between.strip()
         nxt_end = next((words[j]["char"][1] for j in range(i + 1, len(words) - 1)
                         if re.search(r"[.?!]", display[words[j]["char"][1]:words[j + 1]["char"][0]])), len(display))

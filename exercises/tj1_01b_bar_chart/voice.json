@@ -1,0 +1,17 @@
+{
+  "engine": "elevenlabs",
+  "voice": "<ELEVENLABS_VOICE_ID>",
+  "model": "eleven_v4",
+  "use_pvc_as_ivc": true,
+  "voice_settings": {
+    "stability": 0.4,
+    "similarity_boost": 0.75
+  },
+  "seed": 4242,
+  "tag": "[warm, upbeat teaching tone]",
+  "label_pause": " - ",
+  "label_pause_first_only": true,
+  "sentence_pause_min_s": 0.15,
+  "sentence_pause_note": "ElevenLabs' character times give part of each pause to the last character: the measured gap is about 0.2 s shorter than the silence (csc13.intro, 2026-10-12: 0.13 s measured, 0.22 s heard; with the ellipsis 0.21 s measured, 0.44 s heard)",
+  "note": "R260 (David, 2026-10-27): Eleven v4 with David's clone through use_pvc_as_ivc, stability 0.4, similarity 0.75, the A/B's seed 4242, the tag at the start of each request (billed, not spoken, never in the aligner's text). Was eleven_multilingual_v2 with the voice's saved settings (R94). Word times are the aligner's (R227), so the run-on floor is sentence_pause_min_aligner_s (default 0.24 s; v4's sentence ends measured 0.40 to 0.56 s, research/voice_ab_20261027/audition_v4/README.md); sentence_pause_min_s is the engine's own floor, unused here Copied unchanged for the PostgreSQL video (R315, 2026-10-29): Section B's voice. Copied unchanged for Themes round 2 (R438, 2026-11-04). Copied unchanged for Table round 3 (R452, 2026-11-05). Copied unchanged for Pivot Table's final (R492, 2026-11-06). Copied unchanged for Tableau Journey 1's clone round (R507, 2026-11-06)."
+}

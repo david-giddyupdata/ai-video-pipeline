@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
 import {AvatarStage, StageProps} from './AvatarStage';
-import {SeriesCard, SeriesCardLayer} from './SeriesCard';
+import {SeriesChoice, SeriesLayer} from './SeriesChoice';
 import {SubscribeAnim, SubscribeLayer} from './SubscribeCta';
 
 // CtaPreview (R242's samples): one of the new pieces over the stage it will join, for David to judge before anything
@@ -11,7 +11,7 @@ import {SubscribeAnim, SubscribeLayer} from './SubscribeCta';
 
 export type PreviewCue = {t0: number; t1: number; text: string; box: [number, number, number, number]};
 export type CtaPreviewProps = {durationInFrames: number; fps: number; width: number; height: number;
-  stage: StageProps; captions: PreviewCue[]; series?: SeriesCardLayer; subscribe?: SubscribeLayer};
+  stage: StageProps; captions: PreviewCue[]; series?: SeriesLayer; subscribe?: SubscribeLayer};
 
 const Caption: React.FC<{c: PreviewCue}> = ({c}) => {
   const [x, y, w, h] = c.box;
@@ -35,7 +35,7 @@ export const CtaPreview: React.FC<CtaPreviewProps> = (p) => {
   return (
     <AbsoluteFill style={{background: '#000000'}}>
       <AvatarStage {...p.stage} />
-      {p.series ? <SeriesCard o={p.series} /> : null}
+      {p.series ? <SeriesChoice o={p.series} /> : null}
       {p.subscribe ? <SubscribeAnim o={p.subscribe} /> : null}
       {p.captions.filter((c) => t >= c.t0 && t < c.t1).map((c, i) => <Caption key={i} c={c} />)}
     </AbsoluteFill>

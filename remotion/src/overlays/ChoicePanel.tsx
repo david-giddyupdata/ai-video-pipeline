@@ -6,12 +6,16 @@ import {ACCENT, Box, Edge, exitLeft, FONT, LAYOUT, look, MOTION, Panel, Placed, 
 // ChoicePanel (the overlay plan's composition 3; the kinetic list's pops and the orange box): two or three options
 // side by side, each popping on its word (items' `at`, R80; at least 80 ms apart), and the chosen one outlined in
 // the accent orange as R51's overview rectangle (8 px, square corners), on its own word (chosen_at; by default half
-// a second after the last option). An item reads "Label: what it does"; the label is the heading, the rest the body.
+// a second after the last option), and released (faded over the same markS) at chosen_until: by default the first
+// option's word after chosen_at, since the outline says what its sentence says (T6; S3 round 1, finding 9: it stayed
+// on "Straight to S3" through the whole Athena sentence). pipeline.edit.checks.release_outlines writes the same
+// default into the cards. An item reads "Label: what it does"; the label is the heading, the rest the body.
 // 0.5 s panel in (fade, 20 px rise), each option a 0.25 s pop (no overshoot), 0.4 s out. Variant (R140); placement
 // a box in frame px or an edge of title-safe.
 
 export type ChoicePanelLayer = {id: string; step?: string; layout: 'choice_panel'; t0: number; t1: number;
-  variant: Variant; title?: string; items: TimedItem[]; chosen?: number; chosen_at?: number; box?: Box; edge?: Edge};
+  variant: Variant; title?: string; items: TimedItem[]; chosen?: number; chosen_at?: number; chosen_until?: number;
+  box?: Box; edge?: Edge};
 
 const GAP = 32;
 const OPTION_MAX_W = 680;
@@ -33,7 +37,10 @@ export const ChoicePanel: React.FC<{o: ChoicePanelLayer}> = ({o}) => {
   const room = (o.box?.w ?? width - LAYOUT.safePx.left - LAYOUT.safePx.right) - pad - GAP * (n - 1);
   const optionW = Math.min(OPTION_MAX_W, Math.floor(room / n));
   const chosenAt = o.chosen_at ?? (starts.length ? starts[starts.length - 1] + 0.5 : o.t0);
-  const mark = o.chosen !== undefined ? prog(t, chosenAt, m.markS) : 0;
+  const later = o.items.map((it) => it.at).filter((a) => a > chosenAt + 1e-3);   // the next option's word
+  const releaseAt = o.chosen_until ?? (later.length ? Math.min(...later) : undefined);
+  const markIn = o.chosen !== undefined ? prog(t, chosenAt, m.markS) : 0;
+  const mark = markIn * (releaseAt === undefined ? 1 : 1 - prog(t, releaseAt, m.markS));
   const ol = LAYOUT.chosenOutline;
   return (
     <Placed box={o.box} edge={o.edge} fallback="top">
@@ -61,7 +68,7 @@ export const ChoicePanel: React.FC<{o: ChoicePanelLayer}> = ({o}) => {
                   )}
                   {chosen && (
                     <div style={{position: 'absolute', inset: -(ol.gapPx + ol.widthPx), border: `${ol.widthPx}px solid ${ACCENT}`,
-                      opacity: mark, transform: `scale(${1.06 - 0.06 * mark})`}} />
+                      opacity: mark, transform: `scale(${1.06 - 0.06 * markIn})`}} />
                   )}
                 </div>
               );

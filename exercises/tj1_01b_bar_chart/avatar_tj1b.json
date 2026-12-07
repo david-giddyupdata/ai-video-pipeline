@@ -1,0 +1,293 @@
+{
+ "exercise": "tj1_01b_bar_chart",
+ "version": 1,
+ "source_doc": "Claude's one-shot draft (R245), 2026-11-06: the Tableau Journey 1 manual, 01-First Build, B. Bar Chart",
+ "variables": {},
+ "about": "The Bar Chart video's intro and outro, the first Tableau video (R466). The first draft voices them in Microsoft's Andrew (R427's free voice); the still picture stands in for the avatar (R245).",
+ "voice_file": "voice.json",
+ "standalone_lines": true,
+ "heygen": {
+  "look": "<HEYGEN_LOOK_ID>",
+  "look_name": "David Baldwin",
+  "engine": "avatar_iii",
+  "resolution": "1080p",
+  "output_format": "webm",
+  "note": "Not rendered in the first draft (R245). The still picture stands in."
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "part": 0,
+   "segment": "scripted",
+   "action": {
+    "type": "none"
+   },
+   "narration": {
+    "line_id": "tj1b.intro",
+    "status": "draft",
+    "source": "clone",
+    "cue_word": null,
+    "click_word": null,
+    "text": "In this video, we'll use Tableau to build a horizontal bar chart of flights for each airline. Tableau draws a bar chart from just two fields: a measure, and a dimension to split it by. Tableau does the rest. We'll work in two parts. First, we'll put the two fields on the shelves. Then we'll fit the chart to the view and sort it. So, let's get started.",
+    "pauses": [
+     {
+      "word": "We'll",
+      "nth": 2,
+      "pause_s": 1.7,
+      "why": "R490, R494 (G29): the intro art holds while the added sentence is said and the pause runs; the avatar's move waits for it"
+     }
+    ]
+   },
+   "graphics": "opening",
+   "carry_into": {
+    "line_id": "tj1b.p1.01",
+    "until_word": "Here's"
+   }
+  },
+  {
+   "id": "outro",
+   "part": 2,
+   "segment": "scripted",
+   "action": {
+    "type": "none"
+   },
+   "narration": {
+    "line_id": "tj1b.outro",
+    "status": "draft",
+    "source": "clone",
+    "cue_word": null,
+    "click_word": null,
+    "text": "Let's recap. First, we put Flights on Columns and Reporting Airline on Rows, and Tableau drew a bar for each airline. Then we fit the chart to the view and sorted it so the longest bar comes first. A measure on one shelf and a dimension on the other is all a bar chart needs. If you enjoyed this video, please subscribe and give it a thumbs up. And if your team could use training like this, consider bringing David in, in person or virtually. Visit GiddyUpData.com to see David's courses and services."
+   },
+   "graphics": "recap"
+  }
+ ],
+ "stage": {
+  "about": "R205 to R209: the avatar's stage (pipeline/edit/stage.py, remotion AvatarStage). Each row lands on its word in the intro (R80, T6) and ticks on its word in the recap; a word is the first match, or the nth, or the first after another word.",
+  "card": [
+   {
+    "text": "Fields on the shelves",
+    "level": 0,
+    "word": "First",
+    "tick": {
+     "word": "First"
+    },
+    "after": "parts"
+   },
+   {
+    "text": "Flights and Reporting Airline",
+    "level": 1,
+    "word": "fields",
+    "after": "First",
+    "tick": {
+     "word": "Rows"
+    }
+   },
+   {
+    "text": "Fit and sort",
+    "level": 0,
+    "word": "Then",
+    "tick": {
+     "word": "Then"
+    }
+   },
+   {
+    "text": "Longest bar first",
+    "level": 1,
+    "word": "sort",
+    "after": "Then",
+    "tick": {
+     "word": "longest"
+    }
+   }
+  ],
+  "opening": {
+   "move_left": {
+    "word": "We'll",
+    "dur_s": 0.7,
+    "nth": 2
+   },
+   "expand": {
+    "dur_s": 0.6,
+    "note": "ends as the approved sequence's own Part 1 card enters"
+   },
+   "exits": [
+    "dissolve"
+   ],
+   "exit_s": 0.6,
+   "shrink": {
+    "word": "We'll",
+    "dur_s": 0.6,
+    "note": "linear, as David's ep04 (STYLE_PROFILE section 6)",
+    "nth": 2
+   }
+  },
+  "recap": {
+   "subscribe": {
+    "word": "If",
+    "bell": {
+     "word": "subscribe"
+    },
+    "thumb": {
+     "word": "thumbs"
+    },
+    "length_s": 7.5
+   },
+   "url": {
+    "word": "Visit",
+    "fade_out_s": 0.13,
+    "file": "D:/Videos/Global Assets/url.mov"
+   },
+   "looks": [
+    "red",
+    "brand"
+   ],
+   "start": "left",
+   "card_on": {
+    "word": "Let's"
+   },
+   "look": "brand",
+   "endings": [
+    "oval",
+    "full"
+   ]
+  },
+  "design": "quick",
+  "design_note": "The Quick Series look (R231, R232), as Icon's and every video since round 6. Run with --pip=<pip review folder>.",
+  "quick": {
+   "left_move": {
+    "word": "We'll",
+    "dur_s": 0.6,
+    "note": "slide and shrink into the left third, ending as the word starts (the card slides in from it); the second 'We'll' of the intro, as Icon's",
+    "nth": 2,
+    "min_s": 0.3,
+    "min_s_note": "as Icon's (the slide takes 11 frames)"
+   },
+   "left_scale": 0.75,
+   "card_gap_px": 48,
+   "left_margin_min_px": -24,
+   "outro_grow_from_s": 0.3,
+   "outro_grow_min_s": 0.3,
+   "cta_move_s": 0.3,
+   "cta_card_out_s": 0.3,
+   "cta_lead_s": 0.05,
+   "cta_caption_chars": 22,
+   "cta_caption_x": 88,
+   "outro_oval_lead_s": [
+    0.5,
+    2.0
+   ],
+   "outro_oval_lead_note": "as Icon's and Background's (2026-11-04)",
+   "note": "as Icon's (R232's left third; the outro's oval fades in on the first frame after the main body's last word, R235's round 7)",
+   "series": {
+    "title": "Tableau Series",
+    "lines": [
+     "Tableau Journey 1: Bar Chart"
+    ],
+    "note": "R242, R243's series card; Tableau's wording, David 2026-11-06 ('Tableau Series / Tableau Journey 1: <exercise>'). its time and place from remotion/src/overlays/data/cta.json (series: in at t0S, spanS, box); t0_s here overrides t0S",
+    "composition": "OpeningCard",
+    "layer": {
+     "variant": "copperTide"
+    },
+    "composition_note": "2026-10-27, David: 'I like option 1. Copper Tide.'"
+   },
+   "subscribe": {
+    "variant": "brand",
+    "text": "Thanks for Watching!",
+    "note": "R242, R243: the call to action's subscribe animation, rebuilt in Remotion (SubscribeCta.tsx, the brand variation), drawn by the stage on round 7's hooks; without this block the stage places R232's original clip"
+   },
+   "asides": [
+    {
+     "icon": "avatar label",
+     "art": "avatar_label",
+     "word": "draws",
+     "dur_s": 2.5,
+     "place": [
+      945,
+      900
+     ],
+     "sound": null,
+     "caption_side_until": {
+      "word": "We'll",
+      "after": "split"
+     },
+     "note": "R332's label, on 'draws' (the word after the series card's 6.28 s; checked by the precheck).",
+     "min_s": 2.5
+    },
+    {
+     "art": "tj_bar_pills",
+     "word": "measure",
+     "lead_s": 0.05,
+     "beats_on": [
+      {
+       "word": "dimension",
+       "dt": -0.05
+      },
+      {
+       "word": "split"
+      }
+     ],
+     "until": {
+      "word": "parts"
+     },
+     "sound": null,
+     "place": [
+      383,
+      386
+     ],
+     "sounds": [
+      [
+       0.084,
+       "tj1b_green_pill_swish_tick.wav"
+      ],
+      [
+       {
+        "beat": 0,
+        "dt": 0.084
+       },
+       "tj1b_blue_pill_swish_tock.wav"
+      ],
+      [
+       {
+        "beat": 1,
+        "dt": 0.18
+       },
+       "tj1b_snap_click_clack.wav"
+      ],
+      [
+       {
+        "beat": 1,
+        "dt": 0.0
+       },
+       "tj1b_bars_slide_ripple.wav"
+      ]
+     ],
+     "note": "R490: idea B1 (preview 6, R486): the green SUM(Flights) pill on 'measure', the blue Reporting Airline pill on 'dimension' (R488's words, were 'a number' and 'the groups'), the snap and the bars on 'split'. Replaces R406's 'Bar chart' term card, as the preview did."
+    }
+   ],
+   "asides_note": "R332's label in the intro; R490's picked piece (tj_bar_pills) in place of R406's term card, timed by its words (beats_on, lead_s: stage.BEAT_PIECES).",
+   "side_caption_chars": 18,
+   "side_caption_lines": 4,
+   "outro_asides": [
+    {
+     "icon": "avatar label",
+     "art": "avatar_label",
+     "word": "bringing",
+     "dur_s": 2.95,
+     "place": [
+      945,
+      900
+     ],
+     "sound": null,
+     "note": "R363: the label again, on the line naming David.",
+     "min_s": 1.2,
+     "min_s_note": "The house floor (one pulse, its glow a frame short), as passed on Themes and Icon (2026-11-04)."
+    }
+   ],
+   "side_caption_side": "right",
+   "side_caption_side_note": "R406 (round 2): the label's side captions on the right, across from the term card on the left",
+   "cta_move_note": "0.3 s, not Table's 0.4: Andrew's pause between 'years.' and 'If' is 0.38 s, and the move must start after the word ahead of the call to action ends (the precheck's outro timing, 2026-11-05)",
+   "side_caption_note": "18, not 20: at 20 an intro caption came within 12 px of the full avatar (C7, final_remotion_r1's stop)"
+  }
+ }
+}

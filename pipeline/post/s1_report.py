@@ -145,6 +145,11 @@ def report(run_dir):
     cal = calibrate(run_dir, header, events)
     remux(run_dir, cal)
     render_debug(run_dir, cal, events)
+    try:                                     # build 4a: corners against the first clean frame, listed (corners.png)
+        from pipeline.post import corners
+        corners.check_run(run_dir, video=run_dir / "raw.mp4", cal=cal)
+    except Exception as e:                   # a look aid: never the reason a take's report fails
+        print(f"corners: not checked ({e})")
     g = cal["geometry_measured"]
     print(f"flashes found: {len(cal['flashes'])}; offset {cal['offset_s']:.3f}s; drift {cal['drift_frames']:+.2f} frames")
     print(f"page origin in video {g['viewport_origin_px']}, scale {g['px_per_css']} "

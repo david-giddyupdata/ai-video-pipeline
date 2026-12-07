@@ -4,7 +4,7 @@
   "source_doc": "Exercises/Build_an_Interactive_Dashboard.docx > Instructions, Parts 1 to 6 (steps 1 to 20)",
   "audience": "public",
   "variables": {
-    "repo": "<YOUR_GITHUB_ACCOUNT>/my-agentic-workshop",
+    "repo": "<YOUR_GITHUB_ACCOUNT>/<YOUR_REPO>",
     "codespace_name": "<CODESPACE_NAME>",
     "codespace_display": "<CODESPACE_DISPLAY_NAME>",
     "feedback_prompt": "@generated",
@@ -206,9 +206,9 @@
       },
       "narration": {
         "line_id": "dash.p1.02",
-        "text": "On the left, under By repository, I'll click my repository, my-agentic-workshop. As you can see, the list narrows to that repository's codespaces.",
+        "text": "On the left, under By repository, I'll click my repository, <YOUR_REPO>. As you can see, the list narrows to that repository's codespaces.",
         "cue_word": "click",
-        "click_word": "my-agentic-workshop",
+        "click_word": "<YOUR_REPO>",
         "status": "approved",
         "source": "clone",
         "labels": [
@@ -218,13 +218,13 @@
       "marks": [
         {
           "kind": "rect",
-          "at_word": "my-agentic-workshop",
+          "at_word": "<YOUR_REPO>",
           "target": {
             "of": "action"
           }
         }
       ],
-      "notes": "Matched by repository id: by name, my-agentic-workshop is a prefix of every take repo (take02 of S6 clicked take06's link, 2026-10-07)."
+      "notes": "Matched by repository id: by name, <YOUR_REPO> is a prefix of every take repo (take02 of S6 clicked take06's link, 2026-10-07)."
     },
     {
       "id": "p1.03",

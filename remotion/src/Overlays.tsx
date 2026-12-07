@@ -3,6 +3,8 @@ import {interpolate, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
 import {BODY_FONT, Card, CardTitle, COPPER, fontFace, Labelled, MARK, reveal} from './Slides';
 import {ChapterCard, ChapterCardLayer} from './overlays/ChapterCard';
 import {ChoicePanel, ChoicePanelLayer} from './overlays/ChoicePanel';
+import {CountUp, CountUpLayer} from './overlays/CountUp';
+import {DataWipe, DataWipeLayer} from './overlays/DataWipe';
 import {MapPins, MapPinsLayer} from './overlays/MapPins';
 import {TermChip, TermChipLayer} from './overlays/TermChip';
 import {WordBuild, WordBuildLayer} from './overlays/WordBuild';
@@ -21,7 +23,11 @@ export type CardLayer = {id: string; step: string; layout: 'text' | 'list'; titl
 // The new composition set (R131, R134; overlays/): each layout is its own component, drawn from the same kind of
 // layer in edit time (t0, t1, items with `at`), so plan.overlays can carry any of them.
 export type OverlayLayer = CardLayer | ChapterCardLayer | TermChipLayer | ChoicePanelLayer | WordBuildLayer
-  | MapPinsLayer;
+  | MapPinsLayer | CountUpLayer | DataWipeLayer;
+// What this switch draws (pipeline/edit/premiere.py EDITPASS_LAYOUTS keeps the same list and refuses any other layout
+// before a render; Fable, R108, 2026-10-27): a layout without its case used to fall through to an empty card.
+export const EDITPASS_LAYOUTS = ['text', 'list', 'chapter_card', 'term_chip', 'choice_panel', 'word_build', 'map_pins',
+  'count_up', 'data_wipe'] as const;
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
@@ -91,7 +97,15 @@ const OverlayBody: React.FC<{o: OverlayLayer; dur: number}> = ({o, dur}) => {
     case 'choice_panel': return <ChoicePanel o={o} />;
     case 'word_build': return <WordBuild o={o} />;
     case 'map_pins': return <MapPins o={o} />;
-    default: return <OverlayCard o={o} dur={dur} />;
+    case 'count_up': return <CountUp o={o} />;
+    case 'data_wipe': return <DataWipe o={o} />;
+    case 'text':
+    case 'list': return <OverlayCard o={o} dur={dur} />;
+    default: {
+      const lay = (o as {layout: string}).layout;
+      throw new Error(`overlay ${(o as {id: string}).id}: the EditPass has no case for layout "${lay}" `
+        + '(remotion/src/Overlays.tsx); add one, or render it through the overlay review');
+    }
   }
 };
 

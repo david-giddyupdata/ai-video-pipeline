@@ -1,6 +1,6 @@
 """Record a take of a step list, silently, with the run log and sync flashes (slices S1 to S5).
 
-    python -m pipeline.s1 [--steps=steps_csc13.json]   # record a new take, then build the report (default steps_full.json)
+    python -m pipeline.s1 [--steps=steps_s4.json]   # record a new take, then build the report (default steps_s1.json)
     python -m pipeline.s1 --dry [--steps=...]       # pre-flight, the off-camera prepare, OBS setup; nothing is recorded
     python -m pipeline.s1 --resume=runs/<run_id>    # after the Part 5 pause: record the rest of the take (R70)
     python -m pipeline.s1 --steps=qs1_section_a/steps_full.json   # another exercise's step list (its own folder)
@@ -20,7 +20,7 @@ the dashboard off camera (pipeline.generated.explore), writes runs/<run_id>/gene
 which merges the generated steps (pipeline.generated.merge), voices their draft lines, reloads the dashboard, records
 the rest in the same codespace and joins the two recordings (pipeline.post.join).
 
-The run folder is named after the steps file: steps_csc13.json -> runs/dashboard_<date>_csc13_takeNN (a step list's
+The run folder is named after the steps file: steps_s4.json -> runs/dashboard_<date>_s4_takeNN (a step list's
 `run_prefix` replaces "dashboard"). A --steps path with a folder is read from that exercise folder; a bare name, from
 the dashboard exercise's.
 
@@ -31,6 +31,7 @@ windows on the capture monitor move to the left-hand one for each recording and 
 """
 import hashlib
 import json
+import os
 import platform
 import sys
 import time
@@ -38,7 +39,7 @@ from datetime import date, datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
-from pipeline import preflight
+from pipeline import class_values, preflight
 from pipeline.capture import browser, screen
 from pipeline.capture.obs import FPS, OBSCapture
 from pipeline.capture.sync import flash
@@ -53,16 +54,20 @@ STEPS_DIR = EXERCISES / "build_an_interactive_dashboard"
 START_URL = "https://github.com"
 REHEARSE = RUNS / "_rehearse"                 # rehearsals' folders (--rehearse), beside the takes
 SLOW_EXPECT = 0.5                             # an expect that took this share of its timeout is listed in rehearse.json
+READY_S = 20                                  # the start page's navigation (config.BROWSERS "ready") shows by then
 
 
 def narration_lengths(doc):
     """line_id -> (length_s, cue_offset_s, click_offset_s) from lines.json (pipeline.narration.build), so the take over-records enough
-    picture under each line (SPEC §6.2). Lines not voiced yet fall back to the runner's defaults."""
+    picture under each line (SPEC §6.2). Lines not voiced yet fall back to the runner's defaults. R304: a repeat's
+    rest step (`repeat_of`) has no line, so an entry lines.json still holds for it (voiced before the group was
+    marked) is left out: the runner takes it at its own pace (the default cue, no live marks), as any unvoiced step."""
     import json
     path = EXERCISES / doc["exercise"] / "lines.json"
     lines = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rest = {s["narration"]["line_id"] for s in doc["steps"] if s.get("repeat_of")}
     return {lid: (l["length_s"], l["cue_offset_s"] if l["cue_offset_s"] is not None else DEFAULT_CUE,
-                  l.get("click_offset_s"), l.get("marks", [])) for lid, l in lines.items()}
+                  l.get("click_offset_s"), l.get("marks", [])) for lid, l in lines.items() if lid not in rest}
 
 
 def new_run_dir(tag, prefix="dashboard"):
@@ -161,6 +166,13 @@ def open_take(ctx, doc, prof):
     """The take's own window (maximized on the capture monitor), pre-flight on it, then the off-camera prepare.
     Returns (page, take_pages, take_hwnd), or None when pre-flight fails (its lines printed)."""
     page = open_recording_window(ctx, prof["start_url"])
+    if prof.get("ready"):                       # a single-page app draws its first screen seconds after the load
+        try:
+            page.locator(prof["ready"]).first.wait_for(state="visible", timeout=READY_S * 1000)
+        except Exception:
+            print(f"FAIL the start page didn't show its navigation in {READY_S} s ({prof['ready']}): signed out?")
+            print("pre-flight failed; nothing recorded")
+            return None
     page.wait_for_timeout(2000)
     take_hwnd = screen.take_window()
     results = preflight.check(page)
@@ -184,6 +196,28 @@ def open_take(ctx, doc, prof):
         page = take_pages[-1]
         page.bring_to_front()
     return page, take_pages, take_hwnd
+
+
+def warm_manual(doc):
+    """R251: read every value the step list takes from the manual now, before anything records, so a missing row or a
+    missing pandoc stops here and the first paste doesn't wait on pandoc on camera (Fable 2026-10-28, finding 3). The
+    values stay in class_values' cache; nothing is printed or written."""
+    for v in (doc.get("variables") or {}).values():
+        if isinstance(v, str) and v.startswith(class_values.PREFIX):
+            class_values.resolve(v)
+
+
+class TakeLock:
+    """The take's lock file (final_remotion.LOCKS): a Remotion render or a long ffmpeg job waits while it exists, so
+    nothing heavy runs while the capture monitor records (Fable 2026-10-28, finding 5)."""
+    PATH = Path(os.environ.get("TEMP", ".")) / "aidv_take.lock"
+
+    def __enter__(self):
+        self.PATH.write_text(f"{datetime.now().isoformat(timespec='seconds')} pipeline.s1\n", encoding="utf-8")
+        return self
+
+    def __exit__(self, *exc):
+        self.PATH.unlink(missing_ok=True)
 
 
 def log_header(log, run_dir, doc, steps_path, ctx, metrics, captures, tool_versions):
@@ -213,9 +247,10 @@ def close_take_pages(ctx, before):
                 pass
 
 
-def main(dry=False, steps_name="steps_full.json"):
+def main(dry=False, steps_name="steps_s1.json"):
     steps_path = steps_file(steps_name)
     doc = load_steps(steps_path)
+    warm_manual(doc)                               # R251: before anything records
     prof = browser.use(doc.get("browser", "workshop"))   # before anything connects (R113)
     pause = doc.get("pause")
     ids = [s["id"] for s in doc["steps"]]
@@ -251,15 +286,16 @@ def main(dry=False, steps_name="steps_full.json"):
                         doc.get("allow", []))
         failed = None
         if first:
-            obs.start()
-            time.sleep(1.0)
-            flash(page, log, "start")
-            time.sleep(1.0)
-            failed = run_steps(runner, log, first)
-            time.sleep(0.5)
-            flash(runner.page, log, "pause" if pause and not failed else "end")
-            time.sleep(1.0)
-            recorded = obs.stop()
+            with TakeLock():
+                obs.start()
+                time.sleep(1.0)
+                flash(page, log, "start")
+                time.sleep(1.0)
+                failed = run_steps(runner, log, first)
+                time.sleep(0.5)
+                flash(runner.page, log, "pause" if pause and not failed else "end")
+                time.sleep(1.0)
+                recorded = obs.stop()
             recorded.replace(run_dir / "raw" / ("obs_a.mkv" if pause and not failed else "obs.mkv"))
         log.close()
         obs.restore()
@@ -460,7 +496,10 @@ class RehearsalRunner(Runner):
     def type_text(self, sid, a, ev):
         super().type_text(sid, {k: v for k, v in a.items() if k != "submit"}, ev)
         text = self.sub(a["text"])
-        self.typed[sid] = {"chars": len(text), **read_back(self.page, text)}
+        rec = read_back(self.page, text)
+        if any("{" + k + "}" in a["text"] for k, v in self.vars.items() if v.startswith(class_values.PREFIX)):
+            rec.pop("value", None)                   # R251: a value read from the manual is never written down
+        self.typed[sid] = {"chars": len(text), **rec}
         if a.get("submit"):
             self.page.keyboard.press(a["submit"])
 
@@ -624,7 +663,7 @@ def print_rehearsal(out, run_dir):
             print(f"TYPED {t['step']}: the keys went to no text box ({t['why']})")
         else:
             print(f"TYPED {t['step']}: the box {'holds more than' if t['status'] == 'contains' else 'differs from'} "
-                  f"what was typed: {t['value'][:80]!r}")
+                  f"what was typed: {t.get('value', '(a value from the manual, not shown)')[:80]!r}")
     for s in out["slow_expects"]:
         print(f"SLOW EXPECT {s['step']}: {s['kind']} took {s['wait_s']} s of its {s['timeout_s']} s")
     if out["failed"]:
@@ -639,6 +678,7 @@ def rehearse(steps_name, to=None, fast=False):
     the take's Runner. No OBS object is made, no flash shown, no report built."""
     steps_path = steps_file(steps_name)
     doc = load_steps(steps_path)
+    warm_manual(doc)                                 # R251: before the window opens
     prof = browser.use(doc.get("browser", "workshop"))   # before anything connects (R113)
     steps, why = rehearsal_steps(doc, to)
     if why:
@@ -675,7 +715,11 @@ def rehearse(steps_name, to=None, fast=False):
             if not step.get("after") and runner.decided.get(step["id"]) is not False:
                 stills[step["id"]] = capture_still(run_dir / "stills" / f"{step['id']}.png", runner.page)
 
-        failed = run_steps(runner, log, steps, after_step=still)
+        if fast:
+            failed = run_steps(runner, log, steps, after_step=still)
+        else:                                        # a voiced rehearsal keeps the take's pacing: nothing heavy runs
+            with TakeLock():
+                failed = run_steps(runner, log, steps, after_step=still)
         log.close()
         out = rehearsal_report(doc, steps_path, steps, run_dir / "runlog.jsonl", runner, failed, stills, fast, to)
         (run_dir / "rehearse.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -687,7 +731,7 @@ def rehearse(steps_name, to=None, fast=False):
 
 
 def cli(args):
-    steps = next((a.split("=", 1)[1] for a in args if a.startswith("--steps=")), "steps_full.json")
+    steps = next((a.split("=", 1)[1] for a in args if a.startswith("--steps=")), "steps_s1.json")
     resumed = next((a.split("=", 1)[1] for a in args if a.startswith("--resume=")), None)
     if "--rehearse" in args:
         if resumed or "--dry" in args:

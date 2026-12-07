@@ -63,14 +63,14 @@ Voiced about 1:25.
 
 **p1.02** · click `a[href='/codespaces?repository_id={repo_id}']` · approved
 
-> On the left, under By repository, I'll click my repository, my-agentic-workshop. As you can see, the list narrows to that repository's codespaces.
+> On the left, under By repository, I'll click my repository, <YOUR_REPO>. As you can see, the list narrows to that repository's codespaces.
 
 <sub>Spoken: On the left, under By repository, I'll click my repository, my agentic workshop. As you can see, the list narrows to that repository's codespaces.</sub>
 
 - labels: *By repository*
-- draw rect on *my-agentic-workshop*
+- draw rect on *<YOUR_REPO>*
 
-<sub>Matched by repository id: by name, my-agentic-workshop is a prefix of every take repo (take02 of S6 clicked take06's link, 2026-10-07).</sub>
+<sub>Matched by repository id: by name, <YOUR_REPO> is a prefix of every take repo (take02 of S6 clicked take06's link, 2026-10-07).</sub>
 
 **p1.03** · click `a[href='/codespaces/{codespace_name}']`
 

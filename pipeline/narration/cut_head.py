@@ -27,8 +27,8 @@ from pathlib import Path
 import numpy as np
 
 from pipeline.config import EXERCISES, tool
-from pipeline.narration import breaths, build, clean, engines, timing
-from pipeline.narration.respell import load_terms, respell
+from pipeline.narration import breaths, build, clean, engines, phonemes, timing
+from pipeline.narration.respell import load_terms
 
 ONSET_DB = -50.0          # a 10 ms window louder than this is sound (the clone's pauses measure -90 to -180 dBFS)
 WIN_S = 0.01
@@ -103,6 +103,9 @@ def main(argv):
     meta = json.loads((build.CACHE / f"{old['key']}.json").read_text(encoding="utf-8"))
     if meta.get("cut_from"):
         raise SystemExit(f"{line_id} is already a cut clip ({meta['cut_from']})")
+    if meta.get("paused_from"):                       # R490 (Fable's S3 on pipeline.narration.pauses)
+        raise SystemExit(f"{line_id} is a paused clip (pipeline.narration.pauses): take the line's \"pauses\" off, "
+                         "build, cut, put them back and build again")
     words = meta["words"]
     i = next((k for k, w in enumerate(words) if k and w["word"] == word), None)
     if i is None:
@@ -115,9 +118,12 @@ def main(argv):
     if step["narration"]["text"] != old["text"] or step["narration"].get("spoken"):
         raise SystemExit("the steps file's text isn't lines.json's (or has its own spoken text): build first")
     engine = engines.make(voice)
-    terms = load_terms(doc["exercise"], engine.name)
-    sp, pieces, tighten = respell(text, sorted(terms, key=lambda t: -len(t["display"])), None)
-    key, fields = build.cache_key(engine, sp, tighten)
+    own = doc.get("pronunciation_file", "pronunciation.json")
+    terms = load_terms(doc["exercise"], engine.name, own)
+    forms = phonemes.load(EXERCISES, doc["exercise"], engine.name, own)
+    # the build's own key for the shortened line (its labels' pauses and any IPA included), so it finds the clip cached
+    sp, pieces, tighten, key, fields = build.line_key(doc, voice, engine, terms, forms,
+                                                      dict(step["narration"], text=text))
     if old["spoken"][len(old["spoken"]) - len(sp):] != sp:
         raise SystemExit("the shortened spoken text isn't the end of the old one (a respelling changed): not a cut")
     shift_b = [(t, round(a - cut, 3), round(b - cut, 3)) for t, a, b in meta["boundaries"] if a >= cut - 1e-6]

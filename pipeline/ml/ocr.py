@@ -42,6 +42,8 @@ def read(pngs, model="medium", device="cpu", chars=False, stats=None):
     image, in order."""
     if model not in ("small", "medium"):
         raise ValueError(f"model {model!r}: small or medium")
+    from pipeline.ml import gpu                     # while a take records, a GPU request runs on the CPU
+    device = gpu.device(device)
     pngs = [str(Path(p).resolve()) for p in pngs]
     if not pngs:
         return []

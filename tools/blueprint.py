@@ -21,8 +21,13 @@ script stops short of that:
 The scanner holds no private value, so it can go public with the rest. What it hunts for comes from this repo's own
 data (codespace names from runs/ and SESSION_HANDOFF.md; the test account, voice and avatar ids from exercises/),
 the user name from the home folder, and client names from a private file outside the repo (--terms: one term per
-line, or a profile with a "## Key Clients" list; default David's Kiro profile). A match that looks like a real
+line, or a profile with a "## Key Clients" list; default David's profile). A match that looks like a real
 secret shows only its first 4 characters.
+
+R305: the run stops before it copies anything when the terms file is missing or gives no names (the scan would pass
+client names silently), or when a file it would stage holds the shared block that update_cross_project_steering.py
+writes into each project's AGENTS.md (SHARED_BLOCK below: the AWS account ID, local paths, the project list). The
+sanity check fails on that block too, for a copy edited by hand and rescanned with --scan-only.
 """
 import json
 import os
@@ -36,8 +41,15 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(ROOT.anchor) / "GitRepos" / "aidv-blueprint"     # this machine keeps git repos in the drive's GitRepos
-TERMS = Path.home() / ".kiro" / "steering" / "david-profile.md"
+TERMS = Path.home() / ".agents" / "steering" / "david-profile.md"
 MARKER = "AIDV_BLUEPRINT"                                    # in <out>/.git: the only folder a re-run may wipe
+SHARED_BLOCK = "BEGIN GENERATED " + "shared-context"        # R305: the private block in each project's AGENTS.md
+# R109: Quick Sight and Tableau course exercises (except the single scrubbed Tableau Desktop sample
+# tj1_01b_bar_chart) hold course material and stay out of the public copy.
+PUBLIC_EXERCISES = ("build_an_interactive_dashboard", "tj1_01b_bar_chart")
+COURSE = re.compile(
+    r"(exercises/(?!" + "|".join(f"{re.escape(e)}/" for e in PUBLIC_EXERCISES) + r")[^/]+|pipeline/vendor/quicksight)/"
+)
 
 MEDIA = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg",
          ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".psd", ".ai", ".prproj", ".aep"}
@@ -51,17 +63,24 @@ NEVER = [
     (lambda p: p.startswith("runs/"), "run output: raw takes, logs and exports (R95)"),
     (lambda p: p.startswith("audio_cache/"), "the voiced narration cache (R95)"),
     (lambda p: p.startswith("recordings/"), "recordings"),
-    (lambda p: "__pycache__/" in p or p.endswith(".pyc"), "Python bytecode"),
-    (lambda p: p.startswith(("remotion/node_modules/", "remotion/out/", "remotion/build/", "remotion/dist/")),
-     "npm packages or Remotion renders"),
+    (lambda p: "__pycache__/" in p or p.endswith((".pyc", ".bak")), "Python bytecode or editor backup file"),
+    (lambda p: p.startswith(("remotion/node_modules/", "remotion/out/", "remotion/build/", "remotion/dist/", "remotion/review/"))
+     or p == "remotion/tsconfig.review.json",
+     "npm packages, Remotion renders, or internal review harness"),
+    (lambda p: p.startswith(("tests/", ".pytest_cache/", "try13/", "y/", "tools/rebuild/", "tools/workflows/")),
+     "internal test suite, one-off rebuild scripts, or scratch folder"),
+    (lambda p: p.startswith("remotion_lambda/"), "the Remotion Lambda setup: names David's AWS account and bucket (R559)"),
     (lambda p: p.startswith("research/") and re.search(r"/(frames|sheets|work)/", p), "the style study's frames (R95)"),
     (lambda p: p in ("docs/claude_settings_local.json", ".claude/settings.local.json"), "machine permissions"),
     (lambda p: p == "SESSION_HANDOFF.md", "session state: dated, names live codespaces and takes"),
     (lambda p: p == "docs/TIMING.md", "the CSC13 test's work log (R98)"),
     (lambda p: p.startswith(("docs/readback_notes/", "docs/review_r2/")), "review and read-back notes for single takes"),
+    (lambda p: bool(re.match(r"exercises/build_an_interactive_dashboard/steps_(s\d|p5_take\d+)\.json$", p)),
+     "old test-slice step lists (history; steps_full*.json and steps_csc13.json ship)"),
+    (lambda p: bool(re.match(r"exercises/tj1_01b_bar_chart/(pip_.*_overlays_review_r\d+\.json|_second_reader\.md|ONE_SHOT\.md)$", p)),
+     "intermediate review rounds for tj1_01b_bar_chart"),
     (lambda p: p.endswith(".mogrt"), "Premiere templates (Adobe-made; carry David's look)"),
-    (lambda p: p.startswith("exercises/qs1_section_a/"), "Quick Sight Journey 1 course material (R109)"),
-    (lambda p: p.startswith("pipeline/vendor/quicksight/"), "Quick Sight code copied from the course folder (R109)"),
+    (lambda p: bool(COURSE.match(p)), "course material (R109): only build_an_interactive_dashboard and tj1_01b_bar_chart ship"),
     (lambda p: PurePosixPath(p).suffix.lower() in MEDIA, "media (see the assets section)"),
 ]
 
@@ -69,6 +88,7 @@ NEVER = [
 # A path, or a folder ending in "/"; the longest match wins. Flip a value and re-run. Unlisted docs stay out.
 PICKS = {
     "CLAUDE.md": (True, "the project's map and command list: the seed of the public README"),
+    "CREATE_A_VIDEO.md": (True, "end-to-end order of work from exercise manual to checked Remotion MP4"),
     "RULES.md": (True, "the numbered decision log is the blueprint's core idea; needs the path, account and look-id fixes"),
     "SPEC.md": (True, "design and file formats; the code cites its sections (SPEC §n) throughout"),
     "GOTCHAS.md": (True, "how the tools misbehave: the most reusable doc for anyone rebuilding this"),
@@ -184,6 +204,12 @@ def staged_files(out):
                   f.relative_to(out).parts)
 
 
+def shared_block_files(base, files):
+    """R305: the files holding the shared AGENTS.md block (the AWS account ID, local paths, the project list)."""
+    mark = SHARED_BLOCK.encode()
+    return [p for p in files if mark in (base / p).read_bytes()]
+
+
 # --- 3. the scan ---------------------------------------------------------------------------------------------------
 
 SLUG = re.compile(r"\b([a-z]+(?:-[a-z]+){1,3}-[a-z0-9]{4,20})(?:-\d{2,5})?(?:\.app)?\.github\.dev\b")
@@ -255,6 +281,17 @@ def private_terms(path):
             for c in re.sub(r"^contacts?:\s*", "", parts[1]).split(","):
                 terms.update(x.strip() for x in re.split(r"[()]", c) if x.strip())
     return sorted(terms), f"{len(terms)} client and contact names from the profile's Key Clients list"
+
+
+def require_terms(path):
+    """R305: the client and contact names, or stop: without them the scan passes client names silently."""
+    clients, note = private_terms(path)
+    if not clients:
+        why = "is missing" if not path.is_file() else "gives no client or contact names"
+        sys.exit(f"stopping before anything is copied (R305): the terms file {path} {why}, so the scan could not "
+                 "catch client names. Pass --terms=<file>: a profile with a '## Key Clients' list, or one term per "
+                 "line.")
+    return clients, note
 
 
 def words_rx(values, flags=re.I):
@@ -336,6 +373,8 @@ def rules(h, clients):
          "<PHONE>", None),
         ("personal: user name", words_rx([Path.home().name]), "<USER>", None),
         ("AWS resource name", re.compile(r"s3://(?:\(\?!)?(?P<v>[a-z0-9][a-z0-9.-]{2,62})"), "<S3_BUCKET>", None),
+        ("YouTube video URL", re.compile(r"(?:youtu\.be/|youtube\.com/watch\?v=)[A-Za-z0-9_-]{11}"),
+         "<UNLISTED_VIDEO_URL>", None),
         ("secret store name", re.compile(r"giddyup[/]config"), "keep (a name, not a secret), or <SECRET_STORE>", None),
         ("em dash (R93)", re.compile("\u2014|\\s\u2013\\s|\\w -- \\w"), "a comma, colon, period or parentheses",
          ("exercises/", "remotion/src/")),
@@ -375,9 +414,9 @@ def scan(out, files, rs):
 # --- the review ----------------------------------------------------------------------------------------------------
 
 SEVERITY = [("secret:", "high"), ("AWS account", "high"), ("codespace", "high"), ("test account", "high"),
-            ("client", "high"), ("personal: email", "high"), ("personal: phone", "high"), ("local path", "medium"),
-            ("personal: user", "medium"), ("likeness", "medium (flag)"), ("AWS resource", "medium"),
-            ("machine path", "low"), ("secret store", "info"), ("em dash", "low")]
+            ("client", "high"), ("personal: email", "high"), ("personal: phone", "high"), ("YouTube video URL", "high"),
+            ("local path", "medium"), ("personal: user", "medium"), ("likeness", "medium (flag)"),
+            ("AWS resource", "medium"), ("machine path", "low"), ("secret store", "info"), ("em dash", "low")]
 
 
 def severity(cat):
@@ -521,13 +560,13 @@ def decisions(props, files, finds, out):
     d = [f"**The file list:** approve the {len(files)} staged files (section 1), or name what to add or drop.",
          f"**Docs:** in: {', '.join(inc_docs)}; out: {', '.join(out_docs)}. From research/, in: "
          f"{', '.join(research) or 'nothing'} (section 2 has the reasons).",
-         "**pipeline/vendor/** was copied from workshop material (R1). If your workshop material belongs to a "
-         "client or was made under contract, check before it goes public: keep it (with its headers), rewrite it, "
-         "or drop it (s1, runner, prepare, preflight and explore import it, so dropping breaks capture). The same "
-         "question covers exercises/ if its narration and step lists follow a client's exercise doc."]
+         "**pipeline/vendor/** was copied from the <CLIENT> workshop's automation folder (R1). If that workshop "
+         "material belongs to the client or was made under contract, it can't go public as is: keep it (with its "
+         "headers), rewrite it, or drop it (s1, runner, prepare, preflight and explore import it, so dropping breaks "
+         "capture). The same question covers exercises/: the narration and step lists follow the workshop's exercise "
+         "doc."]
     cfg = out / "pipeline" / "config.py"
-    cfg_text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
-    if "giddyup_secrets" in cfg_text and "AIDV_SECRETS_FILE" not in cfg_text:
+    if cfg.is_file() and "giddyup_secrets" in cfg.read_text(encoding="utf-8"):
         d.append("**Secrets for a public user:** `pipeline/config.py` loads keys through a private helper "
                  "(`giddyup_secrets`) from a OneDrive folder, so a placeholder path alone leaves the keyed steps "
                  "(OBS, ElevenLabs, HeyGen, YouTube) unrunnable. Propose: fall back to environment variables when the "
@@ -550,16 +589,13 @@ def decisions(props, files, finds, out):
                  f"assets outside the repo ({', '.join(sorted({PurePosixPath(p).name for p in ext}))}): none can "
                  "ship as is (brand, music licence, Adobe's and Microsoft's files), so each becomes a setting with a "
                  "placeholder (section 4). The rest are the R1 workshop folder, the secrets helper and doc mentions.")
-    gitignore = out / ".gitignore"
-    if not (gitignore.is_file() and "*.mp4" in gitignore.read_text(encoding="utf-8")):
-        d.append("**.gitignore:** the copy has only AIDrivenVideo's own .gitignore. The media rules (*.mp4, "
-                 "*.wav, *.png, *.prproj, *.mogrt) came from the parent repo (the video workspace) and are "
-                 "missing, and its `!remotion/*.ts` lines only exist because the parent ignores *.ts. Add the "
-                 "media rules before the first commit.")
-    if not ((out / "LICENSE").is_file() and (out / "README.md").is_file()):
-        d.append("**LICENSE and README:** the copy lacks one or both. Pick a licence; the README can start from "
-                 "CLAUDE.md. Remotion has its own licence (free for individuals and very small companies; larger "
-                 "companies need a company licence): worth a line in the README.")
+    d.append("**.gitignore:** the copy has only AIDrivenVideo's own .gitignore. The media rules (*.mp4, *.wav, *.png, "
+             "*.prproj, *.mogrt) came from the parent repo (the video workspace) and are missing, and its "
+             "`!remotion/*.ts` lines only exist because the parent ignores *.ts. Add the media rules before the first "
+             "commit.")
+    d.append("**LICENSE and README:** the copy has neither. Pick a licence; the README can start from CLAUDE.md. "
+             "Remotion has its own licence (free for individuals and very small companies; larger companies need a "
+             "company licence): worth a line in the README.")
     old = [p for p in files if re.match(r"exercises/.*/steps_(s\d|p5_take\d+)\.json$", p)]
     if old:
         d.append(f"**Old step lists:** {len(old)} test-slice step lists ({', '.join(PurePosixPath(p).name for p in old)}) "
@@ -588,9 +624,15 @@ def dangling(out, files, props):
 def check(out, files, expected):
     bad = [p for p in files if re.match(r"(runs|audio_cache|recordings)/|.*(node_modules|__pycache__)/", p)
            or re.search(r"/(frames|sheets|work)/", p) or PurePosixPath(p).suffix.lower() in ASSET]
+    course = [p for p in files if COURSE.match(p)]
     problems = []
     if bad:
         problems.append(f"{len(bad)} never-public files staged: {bad[:5]}")
+    if course:
+        problems.append(f"{len(course)} course exercise files staged (R109): {course[:5]}")
+    shared = shared_block_files(out, files)
+    if shared:
+        problems.append(f"{len(shared)} staged files hold the shared AGENTS.md block (R305): {shared[:5]}")
     if expected is not None and len(files) != len(expected):
         problems.append(f"staged {len(files)} files, expected {len(expected)}")
     if not (out / ".git").is_dir():
@@ -600,8 +642,9 @@ def check(out, files, expected):
     remotes = subprocess.run(["git", "-C", str(out), "remote"], capture_output=True, text=True).stdout.strip()
     if remotes:
         problems.append(f"the copy has remotes: {remotes}")
-    return "passed (no runs/, audio_cache/, node_modules/, bytecode, frames or media in the copy; git initialised " \
-           "with no commit and no remote)" if not problems else "**FAILED:** " + "; ".join(problems)
+    return "passed (no runs/, audio_cache/, node_modules/, bytecode, frames, media, course exercise files or " \
+           "shared AGENTS.md block in the copy; git initialised with no commit and no remote)" if not problems else \
+        "**FAILED:** " + "; ".join(problems)
 
 
 def main(argv):
@@ -611,16 +654,21 @@ def main(argv):
     cands = candidates()
     props = {p: propose(p, o) for p, o in sorted(cands.items())}
     chosen = [p for p, v in props.items() if v[1]]
+    clients, terms_note = require_terms(Path(opts.get("terms", TERMS)))
     if "scan-only" in opts:
         if not (out / ".git" / MARKER).is_file():
             sys.exit(f"no staged copy at {out}; run without --scan-only first")
         expected = None
     else:
+        blocked = shared_block_files(ROOT, chosen)
+        if blocked:
+            sys.exit(f"stopping before anything is copied (R305): {', '.join(blocked)} hold the shared AGENTS.md "
+                     "block (the AWS account ID, local paths, the project list). Leave them out (PICKS) or strip the "
+                     "block first.")
         stage(out, chosen)
         expected = chosen
     files = staged_files(out)
     h = harvest()
-    clients, terms_note = private_terms(Path(opts.get("terms", TERMS)))
     finds = scan(out, files, rules(h, clients))
     notes = {"terms": terms_note, "dangling": dangling(out, files, props),
              "hunted": f"{len(h['slug'])} codespace names and {len(h['display'])} display forms (from runs/, "

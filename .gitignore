@@ -61,7 +61,8 @@ remotion/review/
 *.xlsx
 *.pptx
 
-# Operating system clutter
+# Operating system and editor clutter
+*.bak
 Thumbs.db
 .DS_Store
 desktop.ini

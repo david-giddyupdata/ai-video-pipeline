@@ -18,10 +18,11 @@ let started = false;
 
 // The export's cursor, mark and title-card layers (OverlayClip with only 'cursor', 'mark:<i>', 'card:<i>') draw none
 // of these fonts, and in round 6's export a browser tab of the 28,000-frame cursor render stuck on this load
-// altogether (not even the limit below fired), three times: those layers don't load them.
+// altogether (not even the limit below fired), three times: those layers don't load them. Nor does the Remotion
+// final (Final, R277: noOverlayFonts, its text all pictures), whose intro and outro parts stuck on it the same way.
 const textless = () => {
-  const only = (getInputProps() as {only?: unknown}).only;
-  return typeof only === 'string' && /^(cursor|mark:|card:)/.test(only);
+  const p = getInputProps() as {only?: unknown; noOverlayFonts?: unknown};
+  return p.noOverlayFonts === true || (typeof p.only === 'string' && /^(cursor|mark:|card:)/.test(p.only));
 };
 
 export const loadOverlayFonts = () => {

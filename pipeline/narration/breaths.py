@@ -125,9 +125,15 @@ def beat_point(path, t_from, t_to, loud_db=-14.0, quiet_db=-40.0, min_quiet=5, l
     idx = np.nonzero((t >= t_from) & (t < t_to))[0]
     loud = [i for i in idx if rel[i] > loud_db or (rel[i] > -32 and feat[i, 2] > 3500)]   # a word's fricative ("s")
     # is quiet but high; an inhale sits near 2 kHz
+    if not len(idx):
+        return None
+    end = idx[-1]
+    while loud and loud[-1] == end:                   # the next word's onset, begun a frame or two before its logged
+        loud.pop()                                    # start (Redshift's "Redshift. In": the aligner's start was
+        end -= 1                                      # late), is not the earlier word's last loud frame
     if not loud:
         return None
-    k, end = loud[-1], idx[-1]
+    k = loud[-1]
     i = k + 1
     while i <= end:
         if rel[i] <= quiet_db:

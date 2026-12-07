@@ -56,7 +56,10 @@ def _wav16k(src, dst):
 
 
 def align_many(pairs, language="English", device="cuda", stats=None):
-    """[(audio path, text)] -> [[{word, start, end, char}]]. stats: a dict to receive the run's timings."""
+    """[(audio path, text)] -> [[{word, start, end, char}]]. stats: a dict to receive the run's timings. While a take
+    records (pipeline.ml.gpu), a GPU request runs on the CPU."""
+    from pipeline.ml import gpu
+    device = gpu.device(device)
     with tempfile.TemporaryDirectory(prefix="aidv_align_") as tmp:
         items = []
         for i, (audio, text) in enumerate(pairs):

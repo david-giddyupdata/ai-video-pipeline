@@ -29,10 +29,13 @@ import numpy as np
 from pipeline.config import tool
 
 SR = 48000
-VERSION = 2                       # the pass; a cleaned clip's file name carries it (wav_name), so a changed pass writes
+VERSION = 4                       # the pass (3: head_burst, R284; 4: head_stutter, R572); a cleaned clip's file name carries it (wav_name), so a changed pass writes
                                   # new files and a project David saved keeps the audio it was cut with (R61)
 FRAME_S = 0.01                    # the loudness envelope's step
 FLOOR = 0.003                     # RMS under this is silence (the clone's pauses measure 0.0000 to 0.0001)
+HEAD_DIP = 0.03                   # R284: a frame under this RMS (about -30 dBFS) is a dip between a burst and the word
+HEAD_LOUD = 0.06                  # ... and a burst over this RMS (about -24 dBFS) before the word is no breath
+HEAD_SLACK_S = 0.03               # the dip may sit this far past the aligner's first word start
 BURST_MAX_S = 0.15                # a stray burst is at most this long ...
 PAUSE_MIN_S = 0.15                # ... and cut off from the speech by at least this much silence
 EDGE_FADE_S = 0.008
@@ -47,6 +50,97 @@ GATE_RAMP_S = 0.001               # adeclick's result is kept within CLICK_MAX_S
 DECLICK = "adeclick"              # its defaults (55 ms windows, AR order 2, threshold 2) repaired injected clicks best
 PAD_S = 0.12                      # mirrored audio on both sides: adeclick's overlap-add start-up rewrote the first
                                   # 41 ms of a clip (up to -21 dBFS) and the band filter wraps around
+
+# R572 (David's review of 2026-11-14: a "click" before "Next" at 05-C 3:00.5, before "Now" at 06-D 4:30.3, before
+# "Next" at 06-E 1:45.0): the clone sometimes says a short syllable before a line's first word ("Ne-Next", "Na-Now"),
+# running straight into it, so head_burst (it needs a dip) misses it. On the twelve finals of that review, 481 lines:
+# those three and 06-B's "Notice" at 3:32.9 have 0.06 to 0.07 s of loud vowel-like sound before the aligner's first
+# word, starting 0.115 to 0.125 s before it; every other line 0.005 s or less (a word's own vowel, the aligner's 80 ms
+# frames). head_glitch finds it (pipeline.edit.r572 checks it on the plan's clips and on the final's sound);
+# head_stutter silences it where the cut is safe.
+GLITCH_ONSET_DB = -50.0           # the head starts at the first 10 ms window over this
+GLITCH_LOUD_DB = -24.0            # a head frame this loud ...
+GLITCH_CENTROID = (500.0, 3000.0)  # ... with its spectral centroid in this band (a vowel; the first word's voiced
+GLITCH_PERIODIC = 0.25            # consonant, "N", "D", sits at 110 to 220 Hz) and voiced (autocorrelation peak at a
+                                  # 60 to 400 Hz pitch over this) is a vowel-like frame
+GLITCH_LEAD_S = 0.09              # the head is at least this long (onset to the aligner's first word) ...
+GLITCH_VOWEL_S = 0.03             # ... and holds at least this much vowel-like sound (the four: 0.06 to 0.07 s)
+GLITCH_WIN_S, GLITCH_HOP_S = 0.01, 0.005
+STUTTER_FADE_S = 0.005            # the word after a silenced stutter fades in over this (it starts mid-wave)
+VOWELS = "aeiouy"                 # a first word that starts with one of these is never cut: its own vowel would be
+NO_CUT = "lrw"                    # liquids and glides start vowel-like too (Fable 2026-11-14 S5): found, never cut
+SILENT_H = ("hour", "honest", "honor", "honour", "heir")   # a vowel sound behind a consonant letter
+
+
+def _head_frames(x, sr, t0, t1):
+    """[(t, dB, centroid Hz, periodicity)] of GLITCH_WIN_S windows every GLITCH_HOP_S from t0 to t1 (seconds in x)."""
+    n, h = int(GLITCH_WIN_S * sr), int(GLITCH_HOP_S * sr)
+    f = np.fft.rfftfreq(n, 1 / sr)
+    win, lo, hi = np.hanning(n), int(sr / 400), int(sr / 60)
+    out = []
+    for i in range(max(0, int(round(t0 * sr))), min(len(x) - n, int(round(t1 * sr))) + 1, h):
+        seg = x[i:i + n].astype(np.float64)
+        rms = float(np.sqrt(np.mean(seg ** 2)))
+        sp = np.abs(np.fft.rfft(seg * win)) ** 2
+        cen = float((sp * f).sum() / (sp.sum() + 1e-20))
+        z = seg - seg.mean()
+        ac = np.correlate(z, z, "full")[n - 1:]
+        per = float(ac[lo:hi].max() / ac[0]) if ac[0] > 0 else 0.0
+        out.append((i / sr, 20 * np.log10(rms + 1e-12), cen, per))
+    return out
+
+
+def _onset(x, sr, t0=0.0, t1=None, db=GLITCH_ONSET_DB):
+    """The first GLITCH_WIN_S window from t0 (before t1) louder than db, in seconds, or None."""
+    n, h = int(GLITCH_WIN_S * sr), int(GLITCH_HOP_S * sr)
+    end = len(x) - n if t1 is None else min(len(x) - n, int(t1 * sr))
+    for i in range(max(0, int(round(t0 * sr))), end + 1, h):
+        if 20 * np.log10(float(np.sqrt(np.mean(x[i:i + n].astype(np.float64) ** 2))) + 1e-12) > db:
+            return i / sr
+    return None
+
+
+def head_glitch(x, sr, first_word_s, t0=0.0):
+    """R572: a short vowel-like sound before a line's first word, run into it. x: the samples; t0: where the line's
+    clip starts in x (0 for the clip itself; the line's start for a final's sound); first_word_s: the aligner's start
+    of the first word, in the clip's own time. {"onset", "word", "lead_s", "vowel_s", "end", "peak_db"} (seconds in
+    the clip's own time; end: the last vowel-like window's end), or None."""
+    a = t0 + first_word_s
+    o = _onset(x, sr, t0, a)
+    if o is None or a - o < GLITCH_LEAD_S:
+        return None
+    fr = _head_frames(x, sr, o, a - GLITCH_HOP_S)
+    vow = [(t, db) for t, db, cen, per in fr if db > GLITCH_LOUD_DB and GLITCH_CENTROID[0] < cen < GLITCH_CENTROID[1]
+           and per > GLITCH_PERIODIC]
+    if len(vow) * GLITCH_HOP_S < GLITCH_VOWEL_S:
+        return None
+    return {"onset": round(o - t0, 3), "word": round(first_word_s, 3), "lead_s": round(a - o, 3),
+            "vowel_s": round(len(vow) * GLITCH_HOP_S, 3), "end": round(vow[-1][0] + GLITCH_WIN_S - t0, 3),
+            "peak_db": round(float(max(db for _, db in vow)), 1)}
+
+
+def stutter_cuttable(word):
+    """head_stutter may cut before this first word: it starts with a consonant sound that isn't vowel-like (not a
+    vowel, l, r or w, nor a silent h). Otherwise the word's own start could be the "syllable" (the aligner's start one
+    80 ms frame late), so a find there is only reported."""
+    w = "".join(c for c in (word or "").lower() if c.isalpha())
+    return bool(w) and w[0] not in VOWELS + NO_CUT and not w.startswith(SILENT_H)
+
+
+def head_stutter(x, first_word_s, first_word=None, sr=SR):
+    """R572's fix at the source: the samples (0, n) to silence for a head_glitch, the word after it faded in, or None.
+    Only where the cut is safe: the first word starts with a consonant sound that isn't vowel-like
+    (stutter_cuttable), and the syllable runs into the word: its last vowel-like window ends no earlier than
+    GLITCH_LEAD_S before the aligner's start (head_glitch reads only windows that start before the word, so it never
+    ends more than a hop past it). The plan warns on every cut: listen to the line's start."""
+    if first_word_s is None:
+        return None
+    g = head_glitch(x, sr, first_word_s)
+    if g is None or not stutter_cuttable(first_word):
+        return None
+    if g["end"] < first_word_s - GLITCH_LEAD_S:
+        return None
+    return 0, int(round(g["end"] * sr))
 
 
 def decode(path, sr=SR):
@@ -86,6 +180,24 @@ def stray_burst(x, sr=SR, from_end=True):
         return None
     n = (burst + pause // 2) * win                       # cut in the middle of the pause
     return (len(x) - n, len(x)) if from_end else (0, n)
+
+
+def head_burst(x, first_word_s, sr=SR):
+    """R284 (Athena's p2.45 at 00:09:15:19, round 2b): a loud burst before the line's first word, cut off from it by a
+    dip too short for stray_burst (about 30 ms; it needs PAUSE_MIN_S) and after a silent start (stray_burst needs the
+    clip to start loud). Samples (0, n) to silence, or None. The first word's start is the aligner's (R227), and only
+    what ends in a dip before it, within HEAD_SLACK_S, is a candidate, so speech is never touched; a quiet breath
+    (under HEAD_LOUD) stays."""
+    win = int(FRAME_S * sr)
+    env = np.sqrt(np.mean(x[:len(x) // win * win].reshape(-1, win) ** 2, axis=1))
+    last = min(len(env), int((first_word_s + HEAD_SLACK_S) / FRAME_S))
+    for d in range(last - 1, 0, -1):                     # the last dip before the word
+        if env[d] < HEAD_DIP:
+            loud = np.nonzero(env[:d] > FLOOR)[0]
+            if len(loud) and env[:d].max() > HEAD_LOUD and (d - loud[0]) * FRAME_S <= BURST_MAX_S:
+                return 0, (d + 1) * win
+            return None
+    return None
 
 
 def band_frames(x, sr=SR):
@@ -160,14 +272,27 @@ def declick(x, sr=SR):
                "diff_max_db": dbfs(np.abs(d).max()), "diff_rms_db": dbfs(np.sqrt(np.mean(d ** 2)))}
 
 
-def process(x, sr=SR):
-    """Decoded samples -> the clip as the edit plays it, and declick()'s report plus "silenced" ([(start_s, end_s)])
-    and "edges_db" (the source's first and last sample, dBFS)."""
+def process(x, sr=SR, first_word_s=None, first_word=None):
+    """Decoded samples -> the clip as the edit plays it, and declick()'s report plus "silenced" ([(start_s, end_s)]),
+    "stutter" (R572: [start_s, end_s] of a syllable silenced before the first word, or None) and "edges_db" (the
+    source's first and last sample, dBFS). first_word_s: the aligner's start of the first word, for head_burst and
+    head_stutter; first_word: its text (head_stutter never cuts before a vowel-initial word)."""
     x = np.array(x, np.float32)                        # a copy: the bursts and fades work in place
     edges = [dbfs(abs(float(x[0]))), dbfs(abs(float(x[-1])))]
-    silenced, f = [], int(EDGE_FADE_S * sr)
+    silenced, f, stutter = [], int(EDGE_FADE_S * sr), None
     for from_end in (True, False):
         b = stray_burst(x, sr, from_end)
+        if b is None and not from_end and first_word_s is not None:
+            b = head_burst(x, first_word_s, sr)
+        if b is None and not from_end:
+            st = head_stutter(x, first_word_s, first_word, sr)
+            if st:                                     # R572: zero up to the word, which fades in (it starts mid-wave)
+                z, k = st[1], int(STUTTER_FADE_S * sr)
+                x[:z] = 0
+                x[z:z + k] *= np.linspace(0, 1, len(x[z:z + k]))
+                stutter = [0.0, round(z / sr, 3)]
+                silenced.append(tuple(stutter))
+                continue
         if b:
             a, z = b
             if from_end:
@@ -180,7 +305,7 @@ def process(x, sr=SR):
     x, report = declick(x, sr)                         # after the bursts (already silenced), before the edge fades
     x[:f] *= np.linspace(0, 1, f)
     x[-f:] *= np.linspace(1, 0, f)
-    return x, {**report, "silenced": silenced, "edges_db": edges}
+    return x, {**report, "silenced": silenced, "stutter": stutter, "edges_db": edges}
 
 
 def wav_name(key):
@@ -188,10 +313,10 @@ def wav_name(key):
     return f"{key}.c{VERSION}.wav"
 
 
-def clean(src, dst, sr=SR, report=None):
+def clean(src, dst, sr=SR, report=None, first_word_s=None, first_word=None):
     """src (any audio) -> dst (16-bit mono WAV at sr). Returns what was silenced, [(start_s, end_s)]; a dict passed
     as report gets process()'s report."""
-    x, rep = process(decode(src, sr), sr)
+    x, rep = process(decode(src, sr), sr, first_word_s, first_word)
     write_wav(dst, x, sr)
     if report is not None:
         report.update(rep)

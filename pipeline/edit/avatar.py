@@ -48,6 +48,62 @@ OPEN_HEAD_S, OPEN_TAIL_S = 0.3, 1.2     # the tail holds the 1.0 s dissolve into
 RECAP_HEAD_S, RECAP_TAIL_S = 1.0, 0.5   # the 0.8 s dissolve in (premiere SLIDE_LEAD_S), then 0.2 s, then the voice
 
 
+def cuts(key):
+    """A clip's "cut_from", split: (head, span). head: a line shortened at its start (pipeline.narration.cut_head,
+    R234: no "kind"), which a render of the uncut clip serves by starting at_s later; span: words cut from its middle
+    or end (pipeline.narration.cut_span, R320: kind "middle" or "tail"), which no render of the uncut clip can serve
+    (its lips say the cut words), so it is never read as a head cut. A clip not in the cache stops with its name
+    (Fable's N-E): a machine without audio_cache can't tell a cut line from an uncut one."""
+    p = CACHE / f"{key}.json"
+    if not p.exists():
+        raise SystemExit(f"clip {key} isn't in the audio cache ({p}), so whether its line was cut can't be read. Restore "
+                         "audio_cache/ from the machine that built it (a build here would voice the line again, paid)")
+    cut = json.loads(p.read_text(encoding="utf-8")).get("cut_from")
+    if not cut:
+        return None, None
+    return (cut, None) if cut.get("kind", "head") == "head" else (None, cut)
+
+
+def clip_of(key):
+    """The clip a key's audio is. A twin (cut_span.write_twin, "twin_of": a cut clip's own bytes under the key of its
+    text with the old clip's ellipses, where a build lands when a new alignment reads a pause there under the floor)
+    is the clip it twins; any other key, or one not in the cache, is itself."""
+    p = CACHE / f"{key}.json"
+    meta = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    return (meta.get("cut_from") or meta.get("grafted_from") or {}).get("twin_of", key)   # graft_outro's twin too
+
+
+def same_clip(a, b):
+    """Two keys of one clip, a twin and the clip it twins: a render of either is current for a line on the other, the
+    stale-render checks' one test (Fable's L-B)."""
+    return a == b or clip_of(a) == clip_of(b)
+
+
+def head_served(g, key, cut):
+    """g, a graphics_alpha entry of the clip a head cut came from, as the entry of the short line (its key): the same
+    render, its voice starting at_s later and at_s shorter (R234)."""
+    return {**g, "audio_key": key, "voice_at_s": round(g["voice_at_s"] + cut["at_s"], 3),
+            "voice_s": round(g["voice_s"] - cut["at_s"], 3), "cut_from": {"key": cut["key"], "at_s": cut["at_s"]}}
+
+
+def span_refused(seq, cut, what):
+    return SystemExit(f"{seq}: {what} was made from {cut['key']}, the clip before a {cut['kind']} cut "
+                      f"({cut.get('removed_text')!r}, pipeline.narration.cut_span): its avatar says the cut words. "
+                      "Make a new one from the cut line (--rerender, paid; or pipeline.edit.still_avatar register "
+                      "for the still)")
+
+
+def stale_refused(seq, what, key, line_id, now, remake):
+    return SystemExit(f"{seq}: {what} was made from {key}, not {line_id}'s clip now ({now}): it would play the old "
+                      f"words under the new captions and hooks. {remake}")
+
+
+REMAKE_STILL = ("Make it again: python -m pipeline.edit.still_avatar register <avatar steps.json> <run> (its inputs "
+                "name the clip, so the stale still is replaced; nothing is paid)")
+REMAKE_WEBAPP = ("Make a new web-app render from the line's clip now and register it: python -m pipeline.edit.avatar "
+                 "webapp ...")
+
+
 def call(method, path, body=None, files=None, timeout=120):
     headers = {"X-Api-Key": get_section("heygen")["api_key"], "Accept": "application/json"}
     data = None
@@ -73,6 +129,47 @@ def wallet():
     return (d.get("wallet") or {}).get("remaining_balance")
 
 
+def carry_index(words, until_word):
+    """The index of until_word in a carried line's words, after its first, or None: the word as written first (case
+    kept: S3's "Every connection starts in one place. In the navigation..." has an "in" before the sentence's "In",
+    and the loose match cut after "starts", the rebuild 2026-10-27), else as pipeline.edit.stage.at_word matches."""
+    norm = lambda w: re.sub(r"[^a-z0-9']", "", w.lower())
+    exact = lambda w: re.sub(r"[^A-Za-z0-9']", "", w)
+    i = next((k for k, w in enumerate(words) if k and exact(w["word"]) == exact(until_word)), None)
+    return i if i is not None else next((k for k, w in enumerate(words) if k and norm(w["word"]) == norm(until_word)),
+                                        None)
+
+
+def stale_carries(doc, lines=None):
+    """R205's carry_into checked against the lines as voiced now, with no audio work: [(graphics, line_id,
+    until_word, why)] for each step whose carry can't be cut (the line isn't voiced, or until_word isn't in it after
+    its first word). Dashboard round 2 (R479): the intro's until_word stayed "Here's" after its line was re-voiced
+    as "... Note that the Flights Dashboard is currently empty.", and the overlay precheck passed it, since the
+    stage's precheck reads the carry already registered in avatar/avatar.json; `still_avatar register` stopped on it
+    (StopIteration in carry_part) only after the overlay round."""
+    lines = lines if lines is not None else json.loads((EXERCISES / doc["exercise"] / "lines.json").read_text(
+        encoding="utf-8"))
+    out = []
+    for step in doc.get("steps") or []:
+        c = step.get("carry_into")
+        if not c:
+            continue
+        line = lines.get(c.get("line_id"))
+        if not line or not line.get("key"):
+            out.append((step.get("graphics"), c.get("line_id"), c.get("until_word"), "the line isn't voiced"))
+            continue
+        try:
+            words = timing.of({"key": line["key"]})["words"]
+        except (OSError, KeyError, ValueError) as e:
+            out.append((step.get("graphics"), c["line_id"], c.get("until_word"), f"its timing can't be read ({e})"))
+            continue
+        if carry_index(words, c.get("until_word") or "") is None:
+            said = " ".join(w["word"] for w in words[:12])
+            out.append((step.get("graphics"), c["line_id"], c.get("until_word"),
+                        f"\"{c.get('until_word')}\" isn't in the line as voiced now (\"{said} ...\")"))
+    return out
+
+
 def carry_part(key, until_word, tmp, prov=None):
     """R205: the start of a carried line, up to the silence before until_word, as the line's cleaned audio (the same
     clip the main body plays). The cut is where that silence starts, found in the audio (breaths.beat_point), never at
@@ -80,10 +177,18 @@ def carry_part(key, until_word, tmp, prov=None):
     the search runs between word starts either way). Returns the samples and the cut in seconds."""
     from pipeline.narration import breaths
     words = timing.of({"key": key, **(prov or {})})["words"]
-    norm = lambda w: re.sub(r"[^a-z0-9']", "", w.lower())               # as pipeline.edit.stage.at_word
-    i = next(k for k, w in enumerate(words) if k and norm(w["word"]) == norm(until_word))
+    i = carry_index(words, until_word)
+    if i is None:                                         # a stale carry_into (stale_carries finds it before)
+        raise SystemExit(f"carry_into's until_word {until_word!r} isn't in {key} after its first word: the line was "
+                         "re-voiced; set until_word to the word the carry stops before (R205)")
     clean.clean(CACHE / f"{key}.mp3", tmp)
     cut = breaths.beat_point(tmp, words[i - 1]["start"], words[i]["start"])
+    if cut is None and i >= 2:                            # V06B (2026-11-18): the aligner logged a short, quiet word
+        # ("by it. Here's": "it" 0.2 s late) after its sound, so no loud frame follows its logged start; searched
+        # again from the word before. Only where nothing was found: every cut found before is unchanged.
+        cut = breaths.beat_point(tmp, words[i - 2]["start"], words[i]["start"])
+        if cut is not None and cut < words[i - 1]["start"]:   # Fable's R108 review: a silence before the previous
+            cut = None                                         # word would drop it from the carry; stop, as before
     if cut is None:
         raise SystemExit(f"no silence found before {until_word!r} in {key}")
     x = clean.decode(tmp)
@@ -204,6 +309,7 @@ def main(steps_path, run_dir, do_render=True, rerender=False):
         return main_alpha(doc, lines, hg, plan, run_dir, log, log_path, do_render, rerender)
     for step in doc["steps"]:
         seq, line = step["graphics"], lines[step["narration"]["line_id"]]
+        cut, span = cuts(line["key"])                      # first: a clip not in the cache stops before anything is paid
         if do_render:
             raw = run_dir / "avatar" / f"{seq}_heygen_{int(time.time())}.mp4"
             upload, _ = padded(CACHE / f"{line['key']}.mp3", run_dir / "avatar" / f"{seq}_upload.wav")
@@ -218,13 +324,23 @@ def main(steps_path, run_dir, do_render=True, rerender=False):
             log_path.write_text(json.dumps(log, indent=2), encoding="utf-8")
             print(f"  {seq}: {r['duration_s']} s rendered in {r['render_s']} s; wallet {before} -> {after}")
         r = log["renders"][seq]
+        made = r.get("audio_key", line["key"])             # (a record from before renders named their clip: as it was)
+        if span and made == span["key"]:                   # R320: an MP4 render of the uncut clip, filed as the line's
+            raise span_refused(seq, span, "its render")
+        served = cut if cut and made == cut["key"] else None   # R234: the uncut clip's render, cut_s later (Fable's L5)
+        if not same_clip(made, line["key"]) and not served:
+            raise stale_refused(seq, f"its render ({r.get('file')})", made, step["narration"]["line_id"], line["key"],
+                                "Render it again (without --no-render, paid)")
         raw, pad = run_dir / "avatar" / r.get("file", f"{seq}_heygen.mp4"), r.get("pad_s", 0.0)
         if pad < max(OPEN_HEAD_S, OPEN_TAIL_S, RECAP_HEAD_S, RECAP_TAIL_S):
             raise SystemExit(f"{seq}: the render has {pad} s of padding; render it again (without --no-render)")
         head, tail = (OPEN_HEAD_S, OPEN_TAIL_S) if seq == "opening" else (RECAP_HEAD_S, RECAP_TAIL_S)
-        dst = run_dir / "graphics" / f"{seq}_{r['video_id'][:8]}.mp4"     # its own file: an open project locks
+        skip = served["at_s"] if served else 0.0
+        dst = run_dir / "graphics" / (f"{seq}_{r['video_id'][:8]}" + (f"_cut{round(skip * 1000)}" if served else "")
+                                      + ".mp4")                            # its own file: an open project locks
         if not dst.exists():                                               # the one it uses
-            to_graphics(raw, dst, plan["fps"], plan["width"], plan["height"], pad - head, head + r["audio_s"] + tail)
+            to_graphics(raw, dst, plan["fps"], plan["width"], plan["height"], pad + skip - head,
+                        head + r["audio_s"] - skip + tail)
         # what the splice and the full sequence's captions need: the file, its line, and where its voice starts
         log.setdefault("graphics", {})[seq] = {"file": f"graphics/{dst.name}", "line_id": step["narration"]["line_id"],
                                                "audio_key": line["key"], "voice_at_s": head, "tail_s": tail,
@@ -273,11 +389,30 @@ def main_alpha(doc, lines, hg, plan, run_dir, log, log_path, do_render, rerender
                   "carry": [lines[c["line_id"]]["key"], c["until_word"], gap] if c else None, "pad_s": PAD_S}
         # R234: a line shortened at its start (pipeline.narration.cut_head) is served by the render of the clip it was
         # cut from, starting cut_s later: that render counts as current when its inputs are the line's but for that
-        # clip's key. A new render (another engine or look, or --rerender) uploads the short clip.
-        cut = json.loads((CACHE / f"{line['key']}.json").read_text(encoding="utf-8")).get("cut_from")
+        # clip's key. A new render (another engine or look, or --rerender) uploads the short clip. R320: words cut from
+        # the line's middle or end (pipeline.narration.cut_span) can't be served so: a render, web-app render or still
+        # made from the uncut clip is refused, never kept or read as a head cut.
+        cut, span = cuts(line["key"])
         served = {**inputs, "audio_key": cut["key"]} if cut and not rerender else None
-        current = lambda rr: rr.get("inputs") == inputs or (served is not None and rr.get("inputs") == served)
+        clip_only = lambda i: i and {**i, "audio_key": clip_of(i.get("audio_key"))}   # a twin's inputs are its clip's
+        current = lambda rr: (clip_only(rr.get("inputs")) == clip_only(inputs)
+                              or (served is not None and rr.get("inputs") == served))
         r = renders.get(seq)
+        if r and (r.get("source") == "webapp" or (r.get("source") == "still" and not do_render)):
+            # about to be kept as it is: only if it is of the line's clip now, or of the clip a head cut serves from
+            # (Fable's H1: a re-voiced line's still was kept, and the stage played the old words under the new captions)
+            webapp = r.get("source") == "webapp"
+            what = f"the {'web app render' if webapp else 'still'} ({r.get('file')})"
+            if span and r.get("audio_key") == span["key"]:
+                raise span_refused(seq, span, what)
+            if not same_clip(r.get("audio_key"), line["key"]) and not (cut and r.get("audio_key") == cut["key"]):
+                raise stale_refused(seq, what, r.get("audio_key"), step["narration"]["line_id"], line["key"],
+                                    REMAKE_WEBAPP if webapp else REMAKE_STILL)
+            kept = (log.get("graphics_alpha") or {}).get(seq)
+            if kept and cut and kept.get("audio_key") == cut["key"]:   # served under the head cut: its graphic says so,
+                log["graphics_alpha"][seq] = {**head_served(kept, line["key"], cut),      # as the API path's, or the
+                                              **timing.provenance_for(lines, kept["line_id"], line["key"])}   # stage
+                save()                                                                     # refuses it (Fable's L-D)
         if r and r.get("source") == "webapp":             # R244: made in the web app on plan credits, registered by
             print(f"  {seq}: the web app's render ({r['file']}), registered by `webapp`: kept")   # register_webapp;
             continue                                      # never re-submitted here (the API would bill the wallet)
@@ -324,6 +459,8 @@ def main_alpha(doc, lines, hg, plan, run_dir, log, log_path, do_render, rerender
             raise SystemExit(f"{seq}: video {r.get('video_id')} isn't downloaded yet; run again to resume it")
         if r.get("status") != "done":
             raise SystemExit(f"{seq}: its render {r.get('status')} ({r.get('error')}); a new run submits it again (paid)")
+        if span and r.get("audio_key") == span["key"]:     # R320 (--no-render, or a resumed render of the uncut clip)
+            raise span_refused(seq, span, f"its render ({r.get('file')})")
         raw = run_dir / "avatar" / r["file"]
         dst = run_dir / "graphics" / f"{seq}_{r['video_id'][:8]}_alpha.mov"
         if not dst.exists():
@@ -332,9 +469,9 @@ def main_alpha(doc, lines, hg, plan, run_dir, log, log_path, do_render, rerender
         g.update({"file": f"graphics/{dst.name}", "length_s": float(alpha.probe(dst)["format"]["duration"])})
         if cut and r.get("audio_key") == cut["key"]:       # the render's clip starts cut_s before the short line's,
             # whatever the inputs say now (--no-render after an engine change keeps the cut: Fable, round 7)
-            g.update({"audio_key": line["key"], "voice_at_s": round(r["voice_at_s"] + cut["at_s"], 3),
-                      "voice_s": round(r["voice_s"] - cut["at_s"], 3), "cut_from": {"key": cut["key"],
-                                                                                     "at_s": cut["at_s"]}})
+            g = head_served(g, line["key"], cut)
+        elif same_clip(g["audio_key"], line["key"]):       # a twin's render: the line's key, so the line's times below
+            g["audio_key"] = line["key"]
         if r.get("carry"):
             g["carry"] = r["carry"]
         g.update(timing.provenance_for(lines, g["line_id"], g["audio_key"]))   # R227 (never in the render's
@@ -352,7 +489,9 @@ def register_webapp(steps_path, run_dir, seq, webm, upload, engine, notes=None, 
     line, the gap, the main body's carried audio), registered as the stage's render for seq ("opening" or "recap"):
     renders_alpha[seq] (source "webapp": its edge colour premultiplied twice, alpha.PREMULTIPLIED; the record replaced
     moves to renders_alpha_history) and graphics_alpha[seq] (the ProRes 4444 the stage reads, its edges fixed with that
-    count; the one replaced moves to graphics_alpha_history). An intro whose upload carries the main body past its
+    count; the one replaced moves to graphics_alpha_history). An outro whose upload opens on the main body's end (R297:
+    the box's last stay, pip_render's carry_out) records carry_out (main_from_s: the main-body second at the render's
+    0; box_from_main_s; until_main_s; gap_s) and its line's start as voice_at_s. An intro whose upload carries the main body past its
     first sentence (R237: the box's first stay) records where: carry.main_from_s (main-body seconds at carry.at_s, the
     render's time), carry.until_main_s (the carried audio's end) and carry.box_until_main_s (the box's first stay's
     end), which pipeline.edit.stage reads to run the intro's clip through that stay. open_head_s: how long before the
@@ -369,6 +508,13 @@ def register_webapp(steps_path, run_dir, seq, webm, upload, engine, notes=None, 
     built = next((b for b in man["built"] if b["id"] == rid and at_root(b["file"]) == upload), None)   # from ROOT
     if built is None:
         raise SystemExit(f"{upload} isn't the {rid} upload of {upload.parent / 'manifest.json'}")
+    gm = man.get("grafted")                              # R395 (Fable's M1): a grafted upload is the cache's grafted
+    if gm:                                               # clip under that key, not an earlier graft of the same text
+        gc = json.loads((CACHE / f"{gm['new_key']}.json").read_text(encoding="utf-8")).get("grafted_from") or {}
+        if (gc.get("donor_key"), gc.get("cut_at_s"), gc.get("donor_from_s")) != \
+                (gm["donor_key"], gm["joint_host_s"], gm["joint_donor_s"]):
+            raise SystemExit(f"{upload} was grafted from {gm['donor_key']} at {gm['joint_host_s']} s, but the cache's clip "
+                             f"{gm['new_key']} from {gc.get('donor_key')} at {gc.get('cut_at_s')} s: another graft")
     rplan = json.loads(at_root(man["plan"]).read_text(encoding="utf-8"))
     fps = rplan["fps"]
     parts = rplan[rid]["parts"]
@@ -386,10 +532,18 @@ def register_webapp(steps_path, run_dir, seq, webm, upload, engine, notes=None, 
     rel = lambda q: os.path.relpath(q, run_dir / "avatar")          # avatar.json's paths are from avatar/
     r = {"status": "done", "source": "webapp", "premultiplied": alpha.PREMULTIPLIED["webapp"], "engine": engine,
          "look": doc["heygen"]["look"], "line_id": line["line_id"], "audio_key": line["key"], "audio_s": line["s"],
-         "pad_s": PAD_S, "voice_at_s": PAD_S, "voice_s": built.get("voice_s", line["s"]), "file": rel(webm),
+         "pad_s": PAD_S, "voice_at_s": built.get("line_at_s", PAD_S), "voice_s": built.get("voice_s", line["s"]),
+         "file": rel(webm),
          "upload": rel(upload), "duration_s": round(dur, 4), "fps": v["r_frame_rate"], "plan": man["plan"],
          **({"notes": notes} if notes else {})}
     carry = next((q for q in parts if q.get("from_f") is not None), None)
+    if carry and rid == "outro":                         # R297: it opens on the main body's end, the box's last stay
+        if not built["maps"] or abs(built["maps"][0][1] - carry["from_f"] / fps) > 0.5 / fps:
+            raise SystemExit(f"the outro upload's manifest doesn't place its carried audio at frame {carry['from_f']}")
+        r["carry_out"] = {"main_from_s": round(carry["from_f"] / fps, 4), "box_from_main_s":
+                          round(carry["box_from_f"] / fps, 4), "until_main_s": round(carry["to_f"] / fps, 4),
+                          "gap_s": next(q["s"] for q in parts if q["what"].startswith("the gap"))}
+        carry = None
     if carry:
         c = step.get("carry_into") or {}
         if not built["maps"] or not c:
@@ -421,6 +575,8 @@ def register_webapp(steps_path, run_dir, seq, webm, upload, engine, notes=None, 
     g.update({"file": f"graphics/{dst.name}", "length_s": float(alpha.probe(dst)["format"]["duration"])})
     if r.get("carry"):
         g["carry"] = r["carry"]
+    if r.get("carry_out"):
+        g["carry_out"] = r["carry_out"]
     g.update(timing.provenance_for(lines, g["line_id"], g["audio_key"]))
     ga = log.setdefault("graphics_alpha", {})
     if seq in ga:

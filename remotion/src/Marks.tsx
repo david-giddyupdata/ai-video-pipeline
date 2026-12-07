@@ -14,9 +14,21 @@ import {Hole, HighlightDim, HighlightLook, highlightAt} from './overlays/Highlig
 export type MarkKey = {t: number; from: Pt; to: Pt};
 // highlight (style dim): the Highlighter (R122, R142), everything but the box darkened; swap_from moves the lit
 // region from the last highlight's box (overlays/Highlighter.tsx).
+// added (R258): a mark the take never made, placed in the edit; drawn the same, it only goes on Premiere tracks of its
+// own. An arrow between two things (a field to its well) is any from-to arrow: from is its tail, to its head.
+// ctrl (a drag's curved arrow, DAVID_NOTES 2026-11-07 s5; pipeline/edit/marks.py drag_curve_times): a drawn arrow
+// that bows through a quadratic control point, growing along the curve from tail to tip, its open chevron square to the
+// curve's end. Absent: the straight arrow, as before.
 export type MarkLayer = {step: string; kind: 'rect' | 'arrow' | 'highlight'; style: 'draw' | 'fade' | 'dim';
   from: Pt; to: Pt; draw0: number; draw1: number; fade0: number; fade1: number; path?: MarkKey[];
-  swap_from?: Hole};
+  swap_from?: Hole; extra?: Hole[]; added?: boolean; ctrl?: Pt; drag_arrow?: boolean};
+
+// The first share e of a quadratic tail -> ctrl -> tip (de Casteljau): its own control point and end.
+const splitQuad = (p0: Pt, c: Pt, p1: Pt, e: number): {c: Pt; end: Pt} => {
+  const q0 = {x: p0.x + (c.x - p0.x) * e, y: p0.y + (c.y - p0.y) * e};
+  const q1 = {x: c.x + (p1.x - c.x) * e, y: c.y + (p1.y - c.y) * e};
+  return {c: q0, end: {x: q0.x + (q1.x - q0.x) * e, y: q0.y + (q1.y - q0.y) * e}};
+};
 
 const along = (keys: MarkKey[], t: number): {from: Pt; to: Pt} => {
   if (t <= keys[0].t) return keys[0];
@@ -37,12 +49,35 @@ const Mark: React.FC<{m: MarkLayer; t: number; cam: Cam; look: MarkStyle}> = ({m
   const {width: W, height: H} = useVideoConfig();
   if (m.kind === 'highlight') {                            // source space only: the camera scales it with the picture
     const at = highlightAt(m, t);
-    return at ? <HighlightDim hole={at.hole} alpha={at.alpha} width={W} height={H} look={look.highlight} /> : null;
+    return at ? <HighlightDim hole={at.hole} extra={at.extra} alpha={at.alpha} width={W} height={H}
+      look={look.highlight} /> : null;
   }
   if (t < m.draw0 || t > m.fade1) return null;
   const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
   let tip = m.to, tail = m.from, opacity = interpolate(t, [m.fade0, m.fade1], [1, 0], clamp);
   const live = m.style === 'draw';
+  if (m.kind === 'arrow' && m.ctrl) {                     // a drag's curved arrow: drawn along its bow
+    const e = live ? easeInOutCubic(Math.min(1, (t - m.draw0) / Math.max(1e-6, m.draw1 - m.draw0))) : 1;
+    if (!live) opacity = Math.min(opacity, interpolate(t, [m.draw0, m.draw1], [0, 1], clamp));
+    const a = toScreen(cam, m.from, W, H), c = toScreen(cam, m.ctrl, W, H), b = toScreen(cam, m.to, W, H);
+    const part = splitQuad(a, c, b, e);
+    const tx = part.end.x - part.c.x, ty = part.end.y - part.c.y;   // the tangent at the tip
+    const len = Math.hypot(tx, ty);
+    if (e <= 0 || len < 1e-3) return null;
+    const ux = tx / len, uy = ty / len;
+    const sw = live ? look.stroke_px : (look.overview_stroke_px ?? 8);
+    const hl = Math.min(look.head_px, Math.hypot(part.end.x - a.x, part.end.y - a.y) * 0.5), hw = hl * 0.6;
+    const base = {x: part.end.x - ux * hl, y: part.end.y - uy * hl};
+    const p1 = {x: base.x - uy * hw, y: base.y + ux * hw}, p2 = {x: base.x + uy * hw, y: base.y - ux * hw};
+    return (
+      <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0, opacity, overflow: 'visible'}}>
+        <g stroke={look.color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <path d={`M ${a.x} ${a.y} Q ${part.c.x} ${part.c.y} ${part.end.x} ${part.end.y}`} />
+          <polyline points={`${p1.x},${p1.y} ${part.end.x},${part.end.y} ${p2.x},${p2.y}`} />
+        </g>
+      </svg>
+    );
+  }
   if (live) {
     const e = easeInOutCubic(Math.min(1, (t - m.draw0) / (m.draw1 - m.draw0)));
     tip = {x: m.from.x + (m.to.x - m.from.x) * e, y: m.from.y + (m.to.y - m.from.y) * e};

@@ -6,7 +6,7 @@
    "bellS": 1.9,
    "thumbS": 2.867,
    "lengthS": 7.52,
-   "note": "the licensed original card's own moments, measured: it starts 1.32 s before 'subscribe', its bell is clicked 1.9 s in (as the word ends), its thumb 2.867 s in, it lasts 7.52 s"
+   "note": "the Motion Array clip's own moments (research/backgrounds/refs_ep03/ep03_cta.json): it starts 1.32 s before 'subscribe', its bell is clicked 1.9 s in (as the word ends), its thumb 2.867 s in, it lasts 7.52 s"
   },
   "thumbAfterWordS": 0.14,
   "minBellToThumbS": 0.75,
@@ -38,6 +38,27 @@
   "note": "spanS: t1 - t0 as QuickArch03; t0S: the intro's moment proposed for Section A (QuickArch03: 0.52 s); whooshAtS: its sound cue (S9, R158), the library's whoosh as the title starts; box: Section A's place (inside title-safe, above the overlay lint's caption band at y 870 and 19 px above the bottom-centre caption, 12 px from the beard on round 7's render)",
   "whooshAtS": 0.3,
   "drawnFromS": 0.18,
-  "drawnNote": "the card draws anything (its plain black base, then the title) from this after t0 to this before t1; goneS is the title's own"
+  "drawnNote": "the card draws anything (its plain black base, then the title) from this after t0 to this before t1; goneS is the title's own",
+  "designs": {
+   "copperTide": {
+    "composition": "OpeningCard",
+    "name": "Copper Tide",
+    "settledS": 1.48,
+    "goneS": 0.88,
+    "drawnFromS": 0.0,
+    "whooshAtS": 0.3,
+    "titleWeight": 700,
+    "text": {
+     "left": 40,
+     "zoneRight": 790,
+     "titleTop": 70,
+     "lineTop": 146,
+     "titlePx": 64,
+     "linePx": 56,
+     "maxLines": 1
+    },
+    "note": "Copper Tide (CopperTideCard.tsx; David's pick 2026-10-27): another series card design, chosen by a steps file's stage.quick.series composition OpeningCard and layer.variant copperTide (pipeline.edit.cta series_choice). settledS: the page's entrance length E (whole from t0 + settledS to t1 - settledS); goneS: the title shows only from this after t0 to this before t1 (its TEXT1 start); drawnFromS 0: its canvas draws over the whole span, t0 to t1; text: the page's place and the room the words may take (left to zoneRight), one line under the title. titleWeight: the one copy of the title's weight, read by CopperTideCard.tsx and by series_fit (700 draws Berlin Sans FB Bold, as the options page did and David approved, confirmed by R264; 600 is the Demi of R243, which Chrome files as Berlin Sans FB 600). The TSX's own timing constants are checked against these (tests/test_series_choice.py)."
+   }
+  }
  }
 }

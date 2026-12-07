@@ -517,7 +517,8 @@ def fits(text, width):
 def split_words(words, text, width):
     """Words (with char spans in text) -> groups that each fit two lines: whole sentences where they fit; a longer
     sentence split where the halves are most even, at a comma or colon when one is near the middle."""
-    span = lambda g: text[g[0]["char"][0]:g[-1]["char"][1]]
+    from pipeline.edit.plan import _start_char      # W9 (K1's R108 review, S2): a cue keeps its first word's lead
+    span = lambda g: text[_start_char(text, g[0]["char"][0]):g[-1]["char"][1]]
     after = lambda w: text[w["char"][1]:w["char"][1] + 1]
     sentences, cur = [], []
     for w in words:
@@ -569,7 +570,7 @@ def cues(plan, tl):
     spot's width, a longer one split most evenly (at a comma near the middle when there is one); the display text
     with its punctuation (W9); a cue starts on its first word (C5) and runs to the next cue, or a little past its last
     word; never overlapping, never past its beat."""
-    from pipeline.edit.plan import _wrap
+    from pipeline.edit.plan import _start_char, _wrap
     fps, out = fps_of(plan), []
     card_cx, card_chars = card_caption_slot(plan)
     for b in tl:
@@ -581,7 +582,7 @@ def cues(plan, tl):
             if any(w.get("char") is None for w in words):
                 raise SystemExit(f"{ln['id']}: its words have no place in the text (voice it again)")
             for g in split_words(words, text, width):
-                a, z = g[0]["char"][0], g[-1]["char"][1]
+                a, z = _start_char(text, g[0]["char"][0]), g[-1]["char"][1]   # "+All", "(in state)": W9
                 while z < len(text) and text[z] in ".,:;?!'’\"":    # the punctuation after the last word
                     z += 1
                 out.append({"start": b["f0"] / fps + g[0]["start"], "end": min(b["f0"] / fps + g[-1]["end"] + 0.3, end_s),

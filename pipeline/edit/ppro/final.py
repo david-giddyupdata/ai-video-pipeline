@@ -35,6 +35,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from pipeline.config import EXERCISES, tool
+from pipeline.edit import avatar
 from pipeline.edit import loudness as ldn
 from pipeline.edit import premiere as pr
 from pipeline.edit.ppro import titles
@@ -207,7 +208,7 @@ def prepare(run_dir, approved_dir, out):
         lid = log[k]["line_id"]               # is gone) would put the old words back: refuse (Fable, round 7)
         now = {d[lid]["key"] for d in (json.loads(p.read_text(encoding="utf-8")) for p in EXERCISES.glob("*/lines.json"))
                if lid in d}
-        if now and log[k]["audio_key"] not in now:
+        if now and not any(avatar.same_clip(log[k]["audio_key"], q) for q in now):   # (a twin is its clip: L-B)
             raise SystemExit(f"avatar.json's {k} graphic ({log[k]['file']}) was made from another clip of {lid} than "
                              "lines.json's now (R234 cut the intro's greeting): the intro and outro are the stage's "
                              "(pipeline.edit.stage) since round 6")

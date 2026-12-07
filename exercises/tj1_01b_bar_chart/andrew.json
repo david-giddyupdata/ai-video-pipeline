@@ -1,0 +1,10 @@
+{
+ "engine": "edge-tts",
+ "voice": "en-US-AndrewNeural",
+ "rate": "-15%",
+ "label_pause": " - ",
+ "label_pause_note": "Andrew at -15%, measured gap before the label: none 0.01 s, comma 0.28 s, hyphen 0.43 s, ellipsis 0.50 s (2026-10-06).",
+ "sentence_pause_min_s": 0.25,
+ "sentence_pause_note": "Andrew at -15% pauses 0.485 s at every sentence end; under 0.25 s means edge-tts read the stop as an abbreviation: the build re-voices with an ellipsis (R85).",
+ "note": "R427 (as R356): the first draft's voice, free (R22's Andrew at -15%). Not named voice*.json, which tests/test_pronunciation_common_r313.py scans. steps_full.json's and the avatar file's voice_file name this file; voice.json is the clone, for when David asks. Word times from the aligner (R227)."
+}

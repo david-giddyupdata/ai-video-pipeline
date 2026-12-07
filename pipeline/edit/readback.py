@@ -2,7 +2,7 @@
 
     python -m pipeline.edit.readback runs/<run_id> [<project.prproj>] [--against=runs/<run_id>/edit_plan.json]
 
-Reads the saved project (the newest .prproj in any export round, runs/<run_id>/premiere*/, unless one is named; never
+Reads the saved project (the newest .prproj in any export round, runs/<run_id>/layers*/ or premiere*/, unless one is named; never
 Premiere's own XML export, see GOTCHAS), the XML we exported into that folder (<run_id>.xml) and the plan it was made
 from (its edit_plan.json snapshot; runs/<run_id>/edit_plan.json for exports made before the snapshot). Prints a report
 and writes readback.json into the same folder:
@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
-from pipeline.config import EXERCISES, ROOT
+from pipeline.config import EXERCISES, ROOT, ROUND_PREFIXES
 from pipeline.edit import activity, sentences
 from pipeline.edit.prproj import TPS, Project
 
@@ -125,14 +125,20 @@ def at_offset(parts, o, starts="at", ins="in", outs="out", tol=0.0):
 
 
 # ------------------------------------------------------------------------------------------------- the read-back
+def saved_projects(run):
+    """Every .prproj saved in the run's export rounds, under either folder name (R327), the newest save last."""
+    return sorted((p for pre in ROUND_PREFIXES for d in Path(run).glob(f"{pre}*") for p in d.glob("*.prproj")),
+                  key=lambda p: p.stat().st_mtime)
+
+
 class Readback:
     def __init__(self, run_dir, prproj=None):
         self.run = Path(run_dir).resolve()
         if prproj is None:                        # the newest saved project in any export round that holds the edit
-            saves = sorted((p for d in self.run.glob("premiere*") for p in d.glob("*.prproj")),
-                           key=lambda p: p.stat().st_mtime)
+            saves = saved_projects(self.run)
             if not saves:
-                raise SystemExit(f"no .prproj in {self.run}/premiere*: David saves the project in the export folder (R61)")
+                raise SystemExit(f"no .prproj in {self.run}/layers* or premiere*: David saves the project in the export "
+                                 "folder (R61)")
             empty = []
             for cand in reversed(saves):
                 snap = cand.parent / "edit_plan.json"

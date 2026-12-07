@@ -1,6 +1,6 @@
 """Premiere builds the round's project itself (R61, R102): no import, no restyling, no bins to sort by hand.
 
-    python -m pipeline.edit.ppro.project runs/<run_id>/premiere_rN [--frames=all|<s>,<s>] [--keep-open]
+    python -m pipeline.edit.ppro.project runs/<run_id>/layers_rN [--frames=all|<s>,<s>] [--keep-open]
 
 Starts Premiere if it isn't running (pipeline.edit.ppro.bridge), then makes <run>_full.prproj in the export folder:
 the full XML imported, its items sorted into bins (BINS), one editable title per caption cue on the Caption titles
@@ -45,6 +45,20 @@ def frames(job, times_s, out_dir):
     return [Path(f + ".png").exists() for _, f in shots]   # the file on disk, not QE's word (it adds the .png)
 
 
+def make_deferred(gone):
+    """R366: media an export listed instead of making (pipeline.edit.premiere --defer-media, deferred_media.json in
+    its layers folder) are made now, so the Premiere project has every layer (R102). gone: the XML's missing files.
+    Returns the ones still missing."""
+    homes = {m.parent.parent for m in gone
+             if m.parent.name in ("overlays", "privacy") and (m.parent.parent / "deferred_media.json").exists()}
+    if homes:
+        from pipeline.edit.premiere import render_deferred
+        for home in sorted(homes):
+            made = render_deferred(home, wanted=gone)
+            print(f"{len(made)} deferred layer render(s) made in {home}", flush=True)
+    return [m for m in gone if not m.exists()]
+
+
 def build(export_dir, frame_times=None, keep_open=False):
     d = Path(export_dir).resolve()
     job_p = d / "caption_titles.json"
@@ -57,7 +71,7 @@ def build(export_dir, frame_times=None, keep_open=False):
            or "definition.json" not in zipfile.ZipFile(c["mogrt"]).namelist()]
     if bad:                       # a missing file or a broken .mogrt stops Premiere on a dialog, or hangs its scripting
         raise SystemExit(f"{len(bad)} title template(s) missing or broken, first {bad[0]}; re-run the export")
-    gone = [m for m in media(xml) if not m.exists()]
+    gone = make_deferred([m for m in media(xml) if not m.exists()])
     if gone:                      # a missing file opens Premiere's "link media" dialog, which stops every later call
         raise SystemExit(f"{len(gone)} media file(s) the XML uses are missing, first {gone[0]}")
     print(json.dumps(start(), ensure_ascii=False))

@@ -1,0 +1,14 @@
+{"keep_clear": [
+  {"what": "the Data pane's fields being dragged", "box": [0, 360, 262, 630], "from": "p1.01", "to": "p1.05"},
+  {"what": "the Columns and Rows shelves", "box": [585, 100, 1915, 180], "from": "p1.02", "to": "end"},
+  {"what": "the chart", "box": [585, 180, 1915, 1010], "from": "p1.03", "to": "end"},
+  {"what": "the Fit list and Sort Descending", "box": [620, 50, 1012, 200], "from": "p2.01", "to": "p2.05"}
+ ],
+ "presence": [
+  {"step": "p1.01", "from": "Bars are", "kind": "part", "tier": 1, "why": "Part 1's start"},
+  {"step": "p1.03", "from": "On Columns", "kind": "idea", "tier": 2, "why": "a measure"},
+  {"step": "p1.05", "from": "On Rows", "kind": "idea", "tier": 2, "why": "a dimension"},
+  {"step": "p2.01", "from": "Next", "kind": "part", "tier": 1, "why": "Part 2's start"},
+  {"step": "p2.05", "from": "Now the airline", "kind": "idea", "tier": 2, "why": "the sort"},
+  {"step": "p2.06", "from": "That's a horizontal", "kind": "idea", "tier": 1, "why": "the payoff"}
+ ]}

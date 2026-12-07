@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 
 import jsonschema
 
+from pipeline import class_values, repeats
 from pipeline.config import SCHEMAS
 from pipeline.edit.marks import approach_s, arrow_points
 from pipeline.vendor import claude_watch as cw
@@ -33,6 +34,32 @@ DEFAULT_CUE = 0.3                 # c when a line has no cue word (or no narrati
 VIEWER_TIME = {"click": 1.0, "hover": 1.2, "key": 1.0, "navigate": 1.5, "type": 1.0, "none": 0.0,
                "wait_claude": 3.0, "scroll": 0.0, "switch_tab": 1.0, "drag": 1.0}
 TYPE_DELAY_MS = 45                # per character: a quick typist; the edit speeds long prompts up anyway (R67)
+# A paste with formatting (a type step with typing_mode "paste" and "html"): a paste event carrying text/html and text/plain,
+# dispatched on the focused box, as Ctrl+V would deliver it, without touching the system clipboard. Quill 1 (Quick
+# Sight's title editor) reads the paste from its hidden .ql-clipboard box a moment after the event, which an untrusted
+# event leaves empty, so that box gets the HTML too, but only when Quill took the paste: its onPaste focuses that box
+# (past its enabled check), which is the acknowledgement (Fable's R108 review, S1). Returns "ok", or why not.
+PASTE_HTML_JS = """([html, text]) => {
+  const box = document.activeElement;
+  if (!box || !box.isContentEditable)
+    return 'the focused element is not a rich-text box (html needs one): ' + (box ? box.tagName + '.' + box.className : 'none');
+  const cont = box.classList.contains('ql-editor') && box.closest('.ql-container');
+  const quill = cont && cont.querySelector('.ql-clipboard');
+  if (cont && !quill) return 'a Quill editor without its paste box: nothing dispatched';
+  const dt = new DataTransfer();
+  dt.setData('text/html', html);
+  dt.setData('text/plain', text);
+  const ev = new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true});
+  box.dispatchEvent(ev);
+  if (quill && document.activeElement === quill) quill.innerHTML = html;   // overwrite: never leave stale content
+  else if (!ev.defaultPrevented)
+    return 'no handler took the paste' + (quill ? ' (Quill did not take it: disabled, or no selection)' : '');
+  return 'ok';
+}"""
+WHEEL_X_PX = 100                  # job D1 (J3 N24): one sideways wheel notch, in CSS px (Chromium's own step)
+WHEEL_X_GAP_S = 0.12              # between notches: the grid is seen to slide, not jump (the desktop's S-5 gap)
+WHEEL_X_SETTLE_S = 0.4            # after the last notch, before the step's expect (a virtualized grid redraws)
+WHEEL_X_MAX = 20                  # notches: 20 slide for 2.5 s, inside the edit's 3 s cut (Fable's R108 review)
 OVER_RECORD = 1.0                 # extra footage after viewer time; the edit trims it
 NARRATION_PAD = 1.5               # footage past the end of the narration line
 LONG_WAIT_S = 3.0                 # a wait longer than this is cut in the edit (cut_above_s, SPEC §6.4)
@@ -53,6 +80,46 @@ SCROLL_HOLD_S = 2.0               # a reply scroll holds still before and after 
 SMOOTH_SCROLL_MS = 600            # target.scroll smooth: the panel's eased scroll to a target
 READ_PX_S = 30.0                  # reading pace of a reply scroll (CSS px a second); the edit may speed it up
 TODO_LOCATOR = "TODO"             # a locator starting with this is a placeholder, confirmed when the step is built
+POINTER_INSET = 2                 # CSS px: a live mark's gesture keeps the page's pointer this far inside its target
+
+
+def link_tab_slot(take_pages, opener):
+    """Where a tab a click opened sits in the take window's tab strip: right of the tab that opened it, as Edge places
+    it, before any tab that one opened earlier (job M2, 2026-11-25, N16: Category Overview opened Category Detail three
+    times, switching back between, and the strip read Overview, the newest, ..., the oldest; appended at the end, the
+    second switch back drew the pointer off the strip). An opener not in the list: the end."""
+    return take_pages.index(opener) + 1 if opener in take_pages else len(take_pages)
+
+
+def click_count(action):
+    """The presses in a click step's one click: 2 for a double-click (the action's `clicks`: a double-click on a
+    Quick Sight visual's title opens Edit title, N07, 2026-11-24), 1 for anything else."""
+    return 2 if action.get("type") == "click" and action.get("clicks") == 2 else 1
+
+
+def clicks_problem(action):
+    """Why a step's `clicks` can't be made as written, or None (Fable's review of job M1, 2026-11-24: the browser
+    runner pressed once where it couldn't press twice, while the edit drew a double-click's two rings, R548). The same
+    refusals as the desktop runner's: `clicks` only on a click step, a double-click neither in a Windows dialog (os)
+    nor with select_all (it would press Control+A after it)."""
+    if "clicks" not in action:
+        return None
+    if action.get("type") != "click":
+        return f"action.clicks is for a click, not a {action.get('type')}"
+    if action["clicks"] == 2 and action.get("os"):
+        return "a double-click can't be made in a Windows dialog (action.os)"
+    if action["clicks"] == 2 and action.get("select_all"):
+        return "a double-click with select_all would press Control+A after it"
+    return None
+
+
+def inside(p, b, inset=POINTER_INSET):
+    """The point p moved onto the box b (x0, y0, x1, y1) shrunk by inset: the nearest such point, or the box's centre
+    on an axis too small for it. Where a live mark's gesture takes the page's pointer (mark_gesture): on the target,
+    never on the control beside it (R267 round 2, X1: S3 12 and 14's tooltips)."""
+    lo_x, hi_x, lo_y, hi_y = b[0] + inset, b[2] - inset, b[1] + inset, b[3] - inset
+    return (min(max(p[0], lo_x), hi_x) if lo_x <= hi_x else (b[0] + b[2]) / 2,
+            min(max(p[1], lo_y), hi_y) if lo_y <= hi_y else (b[1] + b[3]) / 2)
 
 
 def missing(step):
@@ -86,9 +153,91 @@ def missing(step):
     return [(n, NOT_BUILT[n]) for n in seen]
 
 
+def wheel_x_problem(step):
+    """Why a step's `wheel_x` can't be made as written, or None (job D1, J3 N24; Fable's R108 review): the sideways
+    wheel is a hover's, turned where the pointer rests; a whole number of notches from -20 to 20, not 0 (more is a
+    slide past the edit's 3 s cut, jump-cut); the expect names what the scroll brings on screen (kind none would pass a
+    wheel that scrolled nothing); no on_fail retry_once (the reload puts the grid back and the retry turns no wheel)."""
+    action = step.get("action") or {}
+    if "wheel_x" not in action:
+        return None
+    if action.get("type") != "hover":
+        return f"action.wheel_x is for a hover, not a {action.get('type')}"
+    w = action["wheel_x"]
+    if isinstance(w, bool) or not isinstance(w, int) or w == 0 or abs(w) > WHEEL_X_MAX:
+        return f"action.wheel_x {w!r} isn't a whole number from -{WHEEL_X_MAX} to {WHEEL_X_MAX} (not 0)"
+    if (step.get("expect") or {}).get("kind", "none") == "none":
+        return "action.wheel_x needs an expect naming what the scroll brings on screen (kind none proves nothing)"
+    if step.get("on_fail") == "retry_once":
+        return "action.wheel_x with on_fail retry_once: the reload puts the grid back and the retry turns no wheel"
+    return None
+
+
+STEPS_EXCEPTIONS = SCHEMAS / "steps_exceptions.json"   # R681: David's recorded exceptions to the schema's bounds
+BOUNDS = ("minimum", "exclusiveMinimum", "maximum", "exclusiveMaximum")
+
+
+def steps_exceptions():
+    """R681: the recorded exceptions (schemas/steps_exceptions.json): [{exercise, file, step, field, value, rule, why}]."""
+    if not STEPS_EXCEPTIONS.exists():
+        return []
+    return json.loads(STEPS_EXCEPTIONS.read_text(encoding="utf-8"))["exceptions"]
+
+
+def excepted(err, doc, exercise, file):
+    """R681: the recorded exception a schema error is, else None. Only a bound (BOUNDS) on a step's own field, in the
+    named exercise's named file, on the named step, at exactly the recorded value: any other step, file, field, value
+    or kind of error is not excepted (the bound stays for every other step list)."""
+    path = list(err.absolute_path)
+    if err.validator not in BOUNDS or len(path) < 3 or path[0] != "steps" or not isinstance(path[1], int):
+        return None
+    v = err.instance
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    step = (doc.get("steps") or [])[path[1]]
+    # R682 (2026-12-05): a field inside the step is named by its whole path from the step, "marks/0/arrow_len_px";
+    # it must match exactly, so one mark's exception never covers another mark of the same step
+    field = "/".join(str(p) for p in path[2:])
+    for x in steps_exceptions():
+        if ((x["exercise"], x["file"], x["step"], x["field"]) == (exercise, file, step.get("id"), field)
+                and v == x["value"]):
+            return x
+    return None
+
+
+def validate_steps(doc, path=None):
+    """STEPS_VALIDATOR on a step list, less R681's recorded exceptions for its exercise (path: exercises/<ex>/<file>;
+    without a path, none apply). STEPS_VALIDATOR.validate runs first, as load_steps always ran it: a step list with no
+    excepted value raises exactly what it raised before (validate's first error); only when that error is a recorded
+    exception are the rest read (iter_errors, in the same order) and the first one not excepted raised."""
+    ex, name = (Path(path).parent.name, Path(path).name) if path else (None, None)
+    try:
+        STEPS_VALIDATOR.validate(doc)
+    except jsonschema.ValidationError as first:
+        if not excepted(first, doc, ex, name):
+            raise
+        for e in STEPS_VALIDATOR.iter_errors(doc):
+            if not excepted(e, doc, ex, name):
+                raise e
+
+
 def load_steps(path):
     doc = json.loads(path.read_text(encoding="utf-8"))
-    STEPS_VALIDATOR.validate(doc)
+    validate_steps(doc, path)                       # R681: the schema, less David's recorded exceptions
+    try:                                            # R304: a repeat group reads as one, or the run stops saying why
+        repeats.groups(doc)                         # (as the planner does; Fable L5: no traceback)
+    except repeats.RepeatError as e:
+        raise SystemExit(f"{path}: {e} (R304)")
+    for st in doc["steps"]:                         # a double-click only where a runner can make one
+        why = clicks_problem(st["action"]) or wheel_x_problem(st)
+        if why:
+            raise SystemExit(f"{path}: {st['id']}: {why}")
+    manual = ["{" + k + "}" for k, v in (doc.get("variables") or {}).items() if v.startswith(class_values.PREFIX)]
+    for st in doc["steps"] if manual else []:       # R251: a value read from the manual goes only into a typed
+        typed = st["action"].get("text", "") if st["action"].get("type") == "type" else ""   # field, never into
+        rest = json.dumps({**st, "action": {**st["action"], "text": ""}} if typed else st)   # an expect, a locator
+        if any(m in rest for m in manual):                                                     # or a URL, whose
+            raise ValueError(f"{st['id']}: a variable read from the manual (R251) may only be typed")   # errors log
     return doc
 
 
@@ -111,7 +260,8 @@ class Runner:
     # -- helpers ---------------------------------------------------------------------------------------------------
     def sub(self, s):
         for k, v in self.vars.items():
-            s = s.replace("{" + k + "}", v)
+            if "{" + k + "}" in s:                    # "@manual:..." is read from the manual only here (R251)
+                s = s.replace("{" + k + "}", class_values.resolve(v))
         return s
 
     def host(self):
@@ -311,7 +461,11 @@ class Runner:
     def mark_gesture(self, step, i, mk, box, t0, timing, ev):
         """Draw one mark live, as David does with Epic Pen: travel to its start, draw it on the naming word, hold the
         button until the area has been discussed, release. Every leg is a logged cursor move (detail.gesture); the
-        release is a dwell_end event. The edit draws the shape from these. Returns the release time."""
+        release is a dwell_end event. The edit draws the shape from these. Returns the release time.
+        The log keeps the drawn shape's corners (to_css, from_css: rect_pad_px outside the target, an arrow's tail
+        and head), but the page's own pointer goes only as far as the target's edge (inside(), detail.pointer_css):
+        round 1's S3 12 and 14 (R267, X1) recorded the next control's hover and tooltip where it parked 6 px past
+        the heat map and past TMIN's three dots."""
         ms, sid = self.mark_style, step["id"]
         vw, vh = self.page.evaluate("[innerWidth, innerHeight]")
         b = (box["x"], box["y"], box["x"] + box["width"], box["y"] + box["height"])
@@ -328,16 +482,20 @@ class Runner:
             k = ms["retreat_px"] / max(1.0, math.dist(a, c))
             legs.append(("retreat", (c[0] + (a[0] - c[0]) * k, c[1] + (a[1] - c[1]) * k), 0.35,
                          at + ms["draw_s"] + 0.2))
+        drawn = self.mouse                                          # where the edit's drawn cursor is
         for gesture, to, dur, start in legs:
             wait = start - self.log.now()
             if wait > 0:
                 time.sleep(wait)
+            real = inside(to, b)
             self.log.event("cursor_move_start", sid, tab=self.tab(step), url_host=self.host(),
                            box={k: round(v, 1) for k, v in box.items()}, frame_chain=["main"],
-                           detail={"from_css": {"x": round(self.mouse[0], 1), "y": round(self.mouse[1], 1)},
+                           detail={"from_css": {"x": round(drawn[0], 1), "y": round(drawn[1], 1)},
                                    "to_css": {"x": round(to[0], 1), "y": round(to[1], 1)},
+                                   "pointer_css": {"x": round(real[0], 1), "y": round(real[1], 1)},
                                    "gesture": gesture, "mark": i}, **ev)
-            self.move_mouse(*to, dur)
+            self.move_mouse(*real, dur)
+            drawn = to
             self.log.event("cursor_arrive", sid, tab=self.tab(step), url_host=self.host(), frame_chain=["main"],
                            detail={"gesture": gesture, "mark": i}, **ev)
         wait = release - self.log.now()
@@ -427,7 +585,10 @@ class Runner:
             time.sleep(hold)
             pages_before = len(self.ctx.pages)
             if kind in ("click", "type"):               # typing starts with a click into the box
-                self.page.mouse.click(px, py)
+                if click_count(a) == 2:                 # a double-click (the action's `clicks`: 2)
+                    self.page.mouse.click(px, py, click_count=2)
+                else:
+                    self.page.mouse.click(px, py)
             if kind == "click" and a.get("select_all"):  # "click in the box and select its text" (a type step follows)
                 self.page.keyboard.press("Control+A")
             t_act = self.log.event("action", sid, tab=self.tab(step), url_host=self.host(), box=cbox,
@@ -843,10 +1004,21 @@ class Runner:
         Claude Code panel takes as a line break rather than Send."""
         text = self.sub(a["text"])
         self.log.event("type_start", sid, url_host=self.host(),
-                       detail={"chars": len(text), "mode": a.get("typing_mode", "full")}, **ev)
+                       detail={"chars": len(text), "mode": a.get("typing_mode", "full"), "html": bool(a.get("html"))}, **ev)
         if a.get("select_all"):                       # the box's own text goes (a name or format being replaced)
             self.page.keyboard.press("Control+A")
-        for i, line in enumerate(text.split("\n")):
+        if a.get("typing_mode") == "paste" and a.get("html"):     # a formatted paste (Themes' colored title legend)
+            got = self.page.evaluate(PASTE_HTML_JS, [self.sub(a["html"]), text])
+            if got != "ok":
+                raise RuntimeError(f"{sid}: the HTML paste failed: {got}")
+            self.page.wait_for_function(                        # Quill's 1 ms callback hands the focus back (Fable's S2)
+                "() => !(document.activeElement && document.activeElement.classList.contains('ql-clipboard'))", timeout=2000)
+            first = text.split("\n")[0].strip()[:20]
+            if first and not self.page.evaluate(
+                    "t => (document.activeElement.innerText || '').replace(/\\u00a0/g, ' ').includes(t)", first.replace(" ", " ")):
+                raise RuntimeError(f"{sid}: the HTML paste did not land in the box")
+            text = ""                                           # pasted whole: nothing left to type
+        for i, line in enumerate(text.split("\n") if text else []):
             if i:
                 self.page.keyboard.press("Shift+Enter")
             if a.get("typing_mode") == "paste":
@@ -869,8 +1041,8 @@ class Runner:
                 new = self.ctx.pages[-1]
                 new.bring_to_front()
                 new.mouse.move(*self.mouse)
+                self.take_pages.insert(link_tab_slot(self.take_pages, self.page), new)   # right of its opener
                 self.page = new
-                self.take_pages.append(new)              # opened from a link: to the right, at the strip's end
                 self.log.event("tab_switch", sid, url_host=self.host(), detail={"reason": "click opened a new tab"})
                 return
             self.page.wait_for_timeout(100)
@@ -879,6 +1051,9 @@ class Runner:
         return step["action"].get("target", {}).get("tab") or step["expect"].get("tab")
 
     def expect(self, step):
+        a = step["action"]
+        if a["type"] == "hover" and a.get("wheel_x"):   # job D1 (J3 N24): a hover that scrolls a grid sideways
+            self.wheel_x(step, a["wheel_x"])
         try:
             return self._expect(step)
         except Exception as err:
@@ -888,6 +1063,22 @@ class Runner:
                            detail=f"expect not met ({type(err).__name__}); reloading once")
             self.page.reload(wait_until="domcontentloaded")
             return self._expect(step)
+
+    def wheel_x(self, step, notches):
+        """The wheel turned sideways `notches` times where the hover left the pointer (job D1, J3 N24: the preview grid's
+        later months; the bar's drag at the page's foot kept the camera at full frame). Positive scrolls right. One
+        notch is WHEEL_X_PX, WHEEL_X_GAP_S apart, then WHEEL_X_SETTLE_S for the grid to redraw. Logged as
+        scroll_start and scroll_end (the pointer rests; the camera's shot comes from the step's whole or zoom)."""
+        kw = {"tab": self.tab(step), "url_host": self.host(), "action": "hover", "line_id": step["narration"]["line_id"]}
+        at = {"x": round(self.mouse[0], 1), "y": round(self.mouse[1], 1)}
+        self.log.event("scroll_start", step["id"], detail={"wheel_x": notches, "at_css": at}, **kw)
+        one = WHEEL_X_PX if notches > 0 else -WHEEL_X_PX
+        for i in range(abs(int(notches))):
+            if i:
+                time.sleep(WHEEL_X_GAP_S)
+            self.page.mouse.wheel(one, 0)
+        time.sleep(WHEEL_X_SETTLE_S)
+        self.log.event("scroll_end", step["id"], detail={"wheel_x": notches}, **kw)
 
     def _expect(self, step):
         e = step["expect"]
@@ -911,5 +1102,6 @@ class Runner:
             self.page.wait_for_url(lambda u: value in u, timeout=timeout)
         elif e["kind"] != "none":
             raise NotImplementedError(f"expect {e['kind']} is not in slice S1")
-        return self.log.event("expect_met", step["id"], url_host=self.host(), result="ok",
-                              detail={"kind": e["kind"]})
+        return self.log.event("expect_met", step["id"], url_host=self.host(), result="ok",   # the page's path: a page
+                              detail={"kind": e["kind"], "path": urlparse(self.page.url).path})   # loaded in the same
+                                                          # tab is a navigation for the camera (K2, camera.opens_page)

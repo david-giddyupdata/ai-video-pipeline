@@ -1,0 +1,117 @@
+{
+ "about": "The Bar Chart video's overlays (Tableau Journey 1, 01-B), Claude's one-shot picks (R245, R445: no other models). Chapter cards at the parts (R141, R272); two term chips that define what the closing line relies on (the second reader's finding 3, 2026-11-06).",
+ "overlays": [
+  {
+   "id": "TJB01",
+   "layout": "chapter_card",
+   "line": "tj1b.p1.01",
+   "at_word": "Bars",
+   "hold_s": 2.2,
+   "exit_s": 0.6,
+   "props": {
+    "kicker": "Part 1",
+    "title": "Put the fields on the shelves"
+   },
+   "review": {
+    "source": "R141; R272 (tj1b.p1.01's card_s); the main body's first line",
+    "what": "Put the fields on the shelves",
+    "route": "lib",
+    "track": "picked"
+   }
+  },
+  {
+   "id": "TJB02",
+   "layout": "term_chip",
+   "line": "tj1b.p1.03",
+   "at_word": "A number",
+   "until_word": "up",
+   "exit_s": 0.3,
+   "props": {
+    "term": "Measure",
+    "meaning": "a number Tableau can add up",
+    "data": false,
+    "box": {
+     "x": 1010,
+     "y": 520,
+     "w": 605,
+     "h": 252
+    }
+   },
+   "review": {
+    "source": "Claude; Tableau's measures and dimensions (the manual's commentary, 01-B)",
+    "what": "measure",
+    "route": "lib",
+    "track": "picked"
+   }
+  },
+  {
+   "id": "TJB03",
+   "layout": "term_chip",
+   "line": "tj1b.p1.05",
+   "at_word": "A field",
+   "until_word": "data",
+   "exit_s": 0.3,
+   "props": {
+    "term": "Dimension",
+    "meaning": "a field that describes the data",
+    "data": false,
+    "box": {
+     "x": 1180,
+     "y": 600,
+     "w": 605,
+     "h": 252
+    }
+   },
+   "review": {
+    "source": "Claude; Tableau's measures and dimensions (the manual's commentary, 01-B)",
+    "what": "dimension",
+    "route": "lib",
+    "track": "picked",
+    "round3": "2026-11-06: at 'A field' (R488 reworded p1.05: 'Groups' is gone, so the chip was left out); the meaning no longer says 'groups' (R488: a group is a Tableau feature), in Connect's card's words (fields that describe); until 'members' (the precheck's G26: it left 2.8 s before its sentence's end, which now runs on to 'and each airline is one of its members.')"
+   }
+  },
+  {
+   "id": "TJB05",
+   "layout": "term_chip",
+   "line": "tj1b.p1.05",
+   "at_word": "Each airline listed",
+   "until_word": "dimension",
+   "exit_s": 0.3,
+   "props": {
+    "term": "Members",
+    "meaning": "the unique values in a dimension",
+    "data": false,
+    "box": {
+     "x": 1180,
+     "y": 600,
+     "w": 605,
+     "h": 252
+    }
+   },
+   "review": {
+    "source": "R504 (David, round 3: \"Members are the unique values in a dimension.\")",
+    "what": "members",
+    "route": "lib",
+    "track": "picked"
+   }
+  },
+  {
+   "id": "TJB04",
+   "layout": "chapter_card",
+   "line": "tj1b.p2.01",
+   "at_word": "Next",
+   "hold_s": 1.8,
+   "exit_s": 0.6,
+   "props": {
+    "kicker": "Part 2",
+    "title": "Fit and sort the chart"
+   },
+   "review": {
+    "source": "R141; R272 (tj1b.p2.01's card_s)",
+    "what": "Fit and sort the chart",
+    "route": "lib",
+    "track": "picked"
+   }
+  }
+ ]
+}

@@ -16,6 +16,11 @@ text and a thumbnail. Writes into the run folder:
   privacy/thumbs/       one thumbnail per finding (local, git-ignored, like the raw footage)
   privacy_decisions.json  David's choice per finding id: "blur", "ignore" or "retake". Kept across re-runs; the
                         planner turns "blur" into privacy_masks in edit_plan.json. Open findings block nothing.
+
+Reads privacy_manual.json when there is one: {"findings": [{"id", "pattern", "box", "seen_at" (a recording frame
+where it is on screen), "where", "decision" (default blur), "note"}]}, what OCR can't read (a Windows dialog), kept
+across re-runs. Every finding's span is settled on the recording frame by frame (pipeline.privacy.settle): an OCR
+finding from the frames it was seen on ("seen_frames"), a manual one from its seen_at; spans only widen.
 """
 import hashlib
 import json
@@ -27,6 +32,7 @@ from pathlib import Path
 
 from pipeline.config import ROOT, tool
 from pipeline.edit.camera import to_screen
+from pipeline.privacy.settle import seen_of, settle_finding
 
 WINOCR = ROOT / "pipeline" / "privacy" / "winocr.ps1"
 PATTERNS = [                                    # SPEC §10
@@ -55,6 +61,21 @@ def src_at(plan, t):
         if s["t"] <= t:
             seg = s
     return seg["src_t"] if seg["type"] == "hold" else min(seg["src_in"] + (t - seg["t"]) * seg["speed"], seg["src_out"])
+
+
+def edit_span(plan, s0, s1):
+    """The first and last edit time (s) that show recording time in [s0, s1], or (None, None)."""
+    hit = []
+    for s in plan["segments"]:
+        if s["type"] == "hold":
+            if s0 <= s["src_t"] <= s1:
+                hit += [s["t"], s["t"] + s.get("dur", 0.0)]
+            continue
+        a, b = max(s0, s["src_in"]), min(s1, s["src_out"])
+        if a <= b:
+            sp = s.get("speed", 1.0)
+            hit += [s["t"] + (a - s["src_in"]) / sp, s["t"] + (b - s["src_in"]) / sp]
+    return (min(hit), max(hit)) if hit else (None, None)
 
 
 def masked(text):
@@ -131,6 +152,7 @@ def report(run_dir, second_reader=True):
     run_dir = Path(run_dir).resolve()
     plan = json.loads((run_dir / "edit_plan.json").read_text(encoding="utf-8"))
     fps, W, H, T = plan["fps"], plan["width"], plan["height"], plan["duration_s"]
+    video = run_dir / plan["video"]
     # the exercise's own patterns (edit_settings.json privacy.patterns, R127): each may carry a standing decision,
     # which a finding takes unless David's privacy_decisions.json says otherwise, and its own merge gap; one named
     # like a built-in pattern replaces it (with_exercise)
@@ -258,12 +280,37 @@ def report(run_dir, second_reader=True):
         # a finding resting on RapidOCR alone never takes a standing decision: RapidOCR can invent a digit (R227)
         f["decision"] = decisions.get(f["id"], "open" if f.get("reader") == "rapidocr"
                                       else default_decision.get(f["pattern"], "open"))
-        f["src_t0"], f["src_t1"] = round(f.pop("src_n0") / fps, 3), round(f.pop("src_n1") / fps + SAMPLE_S, 3)
+        n0, n1 = f.pop("src_n0"), f.pop("src_n1")
+        f["src_t0"], f["src_t1"] = round(n0 / fps, 3), round(n1 / fps + SAMPLE_S, 3)
+        f["seen_frames"] = [n0, n1]                       # settled on the recording, frame by frame (only widens)
+        if video.exists():
+            settle_finding(f, video, fps, W, H)
         im = Image.open(run_dir / "privacy" / "frames" / f"{f['src_n']:06d}.png")
         pad = 120
         im.crop((max(0, b[0] - pad), max(0, b[1] - pad // 2), min(im.width, b[2] + pad),
                  min(im.height, b[3] + pad // 2))).save(thumbs / f"{f['id']}.png")
         f["thumb"] = f"privacy/thumbs/{f['id']}.png"
+    # what OCR can't read, added by hand (privacy_manual.json: the Windows Open dialog's folder pane, R250), so a
+    # re-run keeps it: each settled from its seen_at like the rest, its decision David's or its own (blur)
+    man_p = run_dir / "privacy_manual.json"
+    for m in (json.loads(man_p.read_text(encoding="utf-8"))["findings"] if man_p.exists() else []):
+        f = {"masked": "(manual)", **m, "manual": True}
+        if video.exists():
+            try:
+                settle_finding(f, video, fps, W, H)
+            except ValueError as e:                       # a seen frame mid-fade: the hand span stands, flagged
+                f["settle_error"] = str(e)
+        seen = seen_of(f)
+        if "src_t0" not in f and seen:                    # no recording here: what was seen, at least
+            f["src_t0"], f["src_t1"] = round(seen[0] / fps, 3), round((seen[1] + 1) / fps, 3)
+        if "src_t0" not in f:
+            continue                                      # nothing says when it shows
+        t0, t1 = edit_span(plan, f["src_t0"], f["src_t1"])
+        if t0 is None:
+            continue                                      # the edit never shows it
+        f["t0"], f["t1"] = round(t0, 3), round(t1, 3)
+        f["decision"] = decisions.get(f["id"], m.get("decision", "blur"))
+        findings.append(f)
     findings.sort(key=lambda f: f["t0"])
     second["findings"] = sum(f.get("reader") == "rapidocr" for f in findings)
     doc = {"run_id": plan["run_id"], "plan_duration_s": T, "samples": len(frames),
