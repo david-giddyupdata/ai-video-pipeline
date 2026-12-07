@@ -6,8 +6,16 @@ distribution).
 
 ## Give the reader the big picture first
 
-Before diving into scripts, folders, or rule numbers, explain the high-level workflow and its benefit in plain English
-so the reader immediately sees what happens end to end:
+Before diving into scripts, folders, or rule numbers, ask whether the reader is using a **web chat window** (ChatGPT,
+Claude.ai, Gemini web) or a **coding agent** (Claude Code, Cursor, Codex, etc.):
+
+- **If they are in a chat window (no coding agent yet):** Stay in plain English. Explain the 5-step workflow below
+  without dumping terminal or `git` commands on them, and point them to the sibling repo
+  [ai-workspace-blueprints](https://github.com/david-giddyupdata/ai-workspace-blueprints) first if they want to set up
+  an AI workspace on their computer in ~15 minutes with no programming.
+- **If they already have a coding agent:** Give the 5-step big picture first, then follow the start-small roadmap below.
+
+Explain the high-level workflow and its benefit in plain English so the reader immediately sees what happens end to end:
 
 1. **Source material in:** The pipeline needs something concrete to look at (such as a course manual or exercise steps)
    to generate a narration script and a step list.
